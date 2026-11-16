@@ -1,0 +1,9 @@
+fbc1fdc16f623281a62b9d57f6e3e238  Assets/_Game/Editor/ArcadeSoundsBuilder.cs
+70d332a0683d06c0f47df0156456673c  Assets/_Game/Editor/GameSceneBuilder.cs
+9cd5fadb881a42321a1e33ec6d3783d9  Assets/_Game/Editor/GameUiBuilder.cs
+8037a1d6c5d8a94278e811357e127930  Assets/_Game/Editor/RoomLightsBuilder.cs
+284ac56186e9fbef7a5c19313bf317ad  Assets/_Game/Scripts/Audio/ArcadeAmbience.cs
+12626740fae00fc891c99167d2df0609  Assets/_Game/Scripts/Power/LightingController.cs
+9f6cf251d4b10b2f5e49b495b176d37a  Assets/_Game/Scripts/UI/ControlsEditor.cs
+a040f0119091154f4536f9ed964a06f6  Assets/_Game/Scripts/UI/HudView.cs
+1e7ef03ef2e7cdd20e6a33aa5ea9d6e6  Assets/_Game/Scripts/UI/VirtualJoystick.cs

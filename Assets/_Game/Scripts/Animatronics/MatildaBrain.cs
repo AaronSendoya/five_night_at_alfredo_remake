@@ -9,6 +9,7 @@ namespace Alfredo
     /// </summary>
     public class MatildaBrain : AnimatronicBrain
     {
+        protected override bool UsesLatePatrolBoost => true;
         enum Mode { Normal, Travel, Work }
 
         [SerializeField] FusePanel panel;

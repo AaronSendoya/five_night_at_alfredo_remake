@@ -52,6 +52,8 @@
     <Compile Include="Assets\_Game\Scripts\Tips\TipView.cs" />
     <Compile Include="Assets\_Game\Scripts\Player\PlayerController.cs" />
     <Compile Include="Assets\_Game\Scripts\UI\TouchButton.cs" />
+    <Compile Include="Assets\_Game\Scripts\World\VentRattle.cs" />
+    <Compile Include="Assets\_Game\Scripts\Animatronics\PlayerPatterns.cs" />
     <Compile Include="Assets\_Game\Scripts\UI\ConfettiView.cs" />
     <Compile Include="Assets\_Game\Scripts\Player\SpriteMotion.cs" />
     <Compile Include="Assets\_Game\Scripts\Tips\TipAdvisor.cs" />
@@ -66,6 +68,7 @@
     <Compile Include="Assets\_Game\Scripts\Player\Facing.cs" />
     <Compile Include="Assets\_Game\Scripts\Player\Flashlight.cs" />
     <Compile Include="Assets\_Game\Scripts\World\Warp.cs" />
+    <Compile Include="Assets\_Game\Scripts\UI\GameFonts.cs" />
     <Compile Include="Assets\_Game\Scripts\Power\LightingController.cs" />
     <Compile Include="Assets\_Game\Scripts\Player\Interactable.cs" />
     <Compile Include="Assets\_Game\Scripts\Power\FlashlightPickup.cs" />
@@ -73,6 +76,7 @@
     <Compile Include="Assets\_Game\Scripts\Power\PowerSwitch.cs" />
     <Compile Include="Assets\_Game\Scripts\Animatronics\RufusBrain.cs" />
     <Compile Include="Assets\_Game\Scripts\Player\HidingSpot.cs" />
+    <Compile Include="Assets\_Game\Scripts\World\DustPuff.cs" />
     <Compile Include="Assets\_Game\Scripts\Power\FuseSpawner.cs" />
     <Compile Include="Assets\_Game\Scripts\World\MapZones.cs" />
     <Compile Include="Assets\_Game\Scripts\UI\PhoneCall.cs" />
@@ -80,14 +84,21 @@
     <Compile Include="Assets\_Game\Scripts\Animatronics\SpringtrapView.cs" />
     <Compile Include="Assets\_Game\Scripts\UI\TutorialView.cs" />
     <Compile Include="Assets\_Game\Scripts\Power\FusePickup.cs" />
+    <Compile Include="Assets\_Game\Scripts\Power\EmergencyLight.cs" />
     <Compile Include="Assets\_Game\Scripts\Player\TouchInput.cs" />
     <Compile Include="Assets\_Game\Scripts\Player\PlayerInteractor.cs" />
     <Compile Include="Assets\_Game\Scripts\Core\SaveSystem.cs" />
+    <Compile Include="Assets\_Game\Scripts\UI\PaycheckScreen.cs" />
+    <Compile Include="Assets\_Game\Scripts\Animatronics\FaustoBrain.cs" />
     <Compile Include="Assets\_Game\Scripts\UI\VirtualJoystick.cs" />
     <Compile Include="Assets\_Game\Scripts\UI\HudMessages.cs" />
     <Compile Include="Assets\_Game\Scripts\Core\GameUnits.cs" />
+    <Compile Include="Assets\_Game\Scripts\UI\PressFeedback.cs" />
     <Compile Include="Assets\_Game\Scripts\Animatronics\AnimatronicDirector.cs" />
     <Compile Include="Assets\_Game\Scripts\Player\NoiseMeter.cs" />
+    <Compile Include="Assets\_Game\Scripts\Power\OfficeScreens.cs" />
+    <Compile Include="Assets\_Game\Scripts\Animatronics\EyeGlow.cs" />
+    <Compile Include="Assets\_Game\Scripts\UI\JumpscareFx.cs" />
     <Compile Include="Assets\_Game\Scripts\Doors\OfficeDoor.cs" />
     <Compile Include="Assets\_Game\Scripts\UI\TutorialPress.cs" />
     <Compile Include="Assets\_Game\Scripts\UI\VentView.cs" />
@@ -106,8 +117,13 @@
     <Compile Include="Assets\_Game\Scripts\UI\MenuController.cs" />
     <Compile Include="Assets\_Game\Scripts\UI\CameraMonitor.cs" />
     <Compile Include="Assets\_Game\Scripts\Core\GameManager.cs" />
+    <Compile Include="Assets\_Game\Scripts\Player\HeldFlashlight.cs" />
     <Compile Include="Assets\_Game\Scripts\Animatronics\ShadowFreddy.cs" />
     <Compile Include="Assets\_Game\Scripts\Power\FlickerOverlay.cs" />
+    <Compile Include="Assets\_Game\Scripts\Power\DeskFan.cs" />
+    <Compile Include="Assets\_Game\Scripts\UI\Night5Cinematic.cs" />
+    <Compile Include="Assets\_Game\Scripts\World\NightGate.cs" />
+    <Compile Include="Assets\_Game\Scripts\Audio\ArcadeAmbience.cs" />
     <Compile Include="Assets\_Game\Scripts\UI\HudView.cs" />
     <Compile Include="Assets\_Game\Scripts\Core\DebugTools.cs" />
     <Compile Include="Assets\_Game\Scripts\Audio\ProceduralAudio.cs" />
@@ -120,6 +136,20 @@
     <Compile Include="Assets\_Game\Scripts\Animatronics\AnimatronicSenses.cs" />
     <Compile Include="Assets\_Game\Scripts\Animatronics\BongoBrain.cs" />
     <Compile Include="Assets\_Game\Scripts\Power\DiscoLight.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="Assets\_Game\Audio\frases_bongo.txt" />
+    <None Include="Assets\_Game\Audio\frases_alfredo.txt" />
+    <None Include="Assets\_Game\Resources\Fonts\LEEME.txt" />
+    <None Include="Assets\_Game\Audio\frases_rufus.txt" />
+    <None Include="Assets\_Game\Resources\Fonts\OFL.txt" />
+    <None Include="Assets\_Game\Audio\frases_fausto.txt" />
+    <None Include="Assets\_Game\Data\manos_jugador.txt" />
+    <None Include="Assets\_Game\Audio\Llamadas\LEEME.txt" />
+    <None Include="Assets\_Game\Data\ojos_animatronicos.txt" />
+    <None Include="Assets\_Game\UI\Industrial\LEEME.txt" />
+    <None Include="Assets\_Game\Audio\frases_matilda.txt" />
+    <None Include="Assets\_Game\Audio\cine_guardia.txt" />
   </ItemGroup>
   <ItemGroup>
     <Reference Include="UnityEngine">

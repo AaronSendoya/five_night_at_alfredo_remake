@@ -5,7 +5,7 @@ using UnityEngine.SceneManagement;
 
 namespace Alfredo
 {
-    public enum GameState { Tutorial, Intro, Playing, Caught, Victory, GameOver }
+    public enum GameState { Tutorial, Intro, Playing, Caught, Victory, GameOver, Cinematic }
 
     /// <summary>
     /// Estado de la partida. Corrige el sistema de vidas del original (no se mostraban, reiniciaban la
@@ -25,6 +25,10 @@ namespace Alfredo
         [SerializeField] ScreenPanels screens;
         [SerializeField] ZoneCamera zoneCamera;
         [SerializeField] Transform playerSpawn;
+        [Tooltip("Corto que se ve la primera vez que se entra a la noche 5")]
+        [SerializeField] Night5Cinematic night5Cinematic;
+        [Tooltip("Cheque de pago al terminar la noche 6")]
+        [SerializeField] PaycheckScreen paycheck;
 
         [SerializeField] int startingLives = 3;
         [SerializeField] float introSeconds = 4.5f;
@@ -32,6 +36,18 @@ namespace Alfredo
         [Tooltip("Segundos tras el grito en que el animatrónico dice su frase")]
         [SerializeField] float lineDelay = 0.9f;
         [SerializeField] float respawnGraceSeconds = 6f;
+
+        [Header("Sonido del susto (capas)")]
+        [Tooltip("Silencio total antes del estruendo: multiplica el sobresalto")]
+        [SerializeField] float preSilence = 0.1f;
+        [Tooltip("Golpe físico grave y seco en el milisegundo 0")]
+        [SerializeField] AudioClip impactClip;
+        [Tooltip("Chillido mecánico: estática distorsionada + metal oxidado")]
+        [SerializeField] AudioClip screechClip;
+        [SerializeField, Range(0f, 1f)] float impactVolume = 1f;
+        [SerializeField, Range(0f, 1f)] float screechVolume = 0.9f;
+        [Tooltip("Volumen del grito propio del animatrónico encima de las capas")]
+        [SerializeField, Range(0f, 1f)] float screamVolume = 0.7f;
 
         public GameState State { get; private set; } = GameState.Intro;
         public NightConfig Night { get; private set; }
@@ -92,6 +108,13 @@ namespace Alfredo
         {
             // Noche 1: recorte de periódico "Se busca personal" antes de empezar (tras el tutorial).
             if (Night.night == 1) yield return NewspaperIntro.Play();
+            // Noche 5: siempre empieza con el corto (se puede saltar con su botón).
+            if (Night.night == 5 && night5Cinematic != null)
+            {
+                SetState(GameState.Cinematic);
+                yield return night5Cinematic.Play();
+                SaveSystem.MarkCinematicSeen(5);
+            }
             SetState(GameState.Intro);
             AudioManager.PlaySfx(Sfx.NightStart);
             yield return new WaitForSeconds(introSeconds);
@@ -108,11 +131,21 @@ namespace Alfredo
         void OnSixAM()
         {
             if (State != GameState.Playing) return;
-            SetState(GameState.Victory);
             SaveSystem.CompleteNight(Night.night);
             AudioManager.StopAllLoops();
             AudioManager.SetAmbience(false);
+            // Noche 6: primero llega el cheque de pago (con su propia música) y después la pantalla de victoria.
+            if (Night.night == 6 && paycheck != null) { StartCoroutine(PaycheckRoutine()); return; }
+            SetState(GameState.Victory);
             AudioManager.PlaySfx(Sfx.SixAM);
+        }
+
+        IEnumerator PaycheckRoutine()
+        {
+            SetState(GameState.Cinematic);
+            AudioManager.SetTension(0f);
+            yield return paycheck.Play();
+            SetState(GameState.Victory);
         }
 
         public void PlayerCaught(AnimatronicBrain who)
@@ -126,16 +159,23 @@ namespace Alfredo
             LastKiller = who.Id;
             LastDeathTip = DeathTips.For(who);
             SetState(GameState.Caught);
+            // Micro-silencio: se cortan de golpe la música de tensión, el ambiente, los pasos y todo bucle.
             AudioManager.StopAllLoops();
             AudioManager.SetAmbience(false);
-            // Solo habla el que te atrapó: su grito y, encima, una de sus frases.
-            if (who.Scream != null) AudioManager.PlayClip(who.Scream, 1f);
-            else AudioManager.PlaySfx(Sfx.Jumpscare);
+            AudioManager.SetTension(0f);
+            AudioManager.CutEverything();
+            if (preSilence > 0f) yield return new WaitForSecondsRealtime(preSilence);
+            // Estruendo en capas: golpe grave + chillido mecánico + el grito propio del que te atrapó.
+            AudioManager.PlayClip(impactClip, impactVolume);
+            AudioManager.PlayClip(screechClip, screechVolume * (who.Id == AnimatronicId.Fausto ? 1f : 0.85f), who.Id == AnimatronicId.Fausto ? 0.8f : 1f);
+            if (who.Scream != null) AudioManager.PlayClip(who.Scream, screamVolume);
+            else if (impactClip == null && screechClip == null) AudioManager.PlaySfx(Sfx.Jumpscare);
             var line = who.NextDeathLine();
             // La frase entra cuando termina el grito (como mucho a los 3 s, para gritos largos).
-            float delay = who.Scream != null ? Mathf.Clamp(who.Scream.length, lineDelay, 3f) : lineDelay;
-            float total = line != null ? Mathf.Max(jumpscareSeconds, delay + line.length + 0.2f) : Mathf.Max(jumpscareSeconds, who.Scream != null ? Mathf.Min(who.Scream.length, 3.5f) : 0f);
-            screens.ShowJumpscare(who.JumpscareSprite, total);
+            float screamLen = who.Scream != null ? who.Scream.length : (screechClip != null ? screechClip.length : 0f);
+            float delay = Mathf.Clamp(screamLen, lineDelay, 3f);
+            float total = line != null ? Mathf.Max(jumpscareSeconds, delay + line.length + 0.2f) : Mathf.Max(jumpscareSeconds, Mathf.Min(screamLen, 3.5f));
+            screens.ShowJumpscare(who.JumpscareFrames, who.JumpscareSprite, total, who.LastDeathLineText);
             if (line != null)
             {
                 yield return new WaitForSeconds(delay);

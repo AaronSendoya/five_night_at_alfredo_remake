@@ -30,6 +30,17 @@ namespace Alfredo
         [SerializeField] float catcherSpeed = 1500f;
         [SerializeField] Vector2 pizzaSize = new Vector2(110f, 60f);
 
+        [Header("Sonido de arcade de los 80")]
+        [SerializeField] AudioClip startClip;
+        [SerializeField] AudioClip pickupClip;
+        [SerializeField] AudioClip missClip;
+        [SerializeField] AudioClip winClip;
+        [SerializeField] AudioClip loseClip;
+        [SerializeField] AudioClip musicClip;
+        [SerializeField, Range(0f, 1f)] float sfxVolume = 0.55f;
+        [SerializeField, Range(0f, 1f)] float musicVolume = 0.45f;
+        AudioSource sfxSource, musicSource;
+
         readonly List<RectTransform> pizzas = new List<RectTransform>();
         readonly List<float> pizzaSpeeds = new List<float>();
         readonly Stack<RectTransform> pool = new Stack<RectTransform>();
@@ -62,7 +73,39 @@ namespace Alfredo
             catcher.anchoredPosition = new Vector2(0f, catcher.anchoredPosition.y);
             centerText.text = "¡Atrapa las pizzas!\nArrastra el dedo para moverte";
             RefreshTexts();
-            AudioManager.PlaySfx(Sfx.UiClick);
+            EnsureAudio();
+            if (startClip != null) PlayArcade(startClip, 1f); else AudioManager.PlaySfx(Sfx.UiClick);
+            if (musicClip != null)
+            {
+                musicSource.clip = musicClip;
+                musicSource.volume = musicVolume * SaveSystem.MusicVolume;
+                musicSource.time = 0f;
+                musicSource.PlayDelayed(startClip != null ? startClip.length * 0.8f : 0f);
+            }
+        }
+
+        /// <summary>Las fuentes de sonido van fuera del panel: así la fanfarria de victoria no se corta al cerrarse.</summary>
+        void EnsureAudio()
+        {
+            if (sfxSource != null) return;
+            var go = new GameObject("Sonido del minijuego");
+            sfxSource = go.AddComponent<AudioSource>();
+            sfxSource.playOnAwake = false;
+            musicSource = go.AddComponent<AudioSource>();
+            musicSource.playOnAwake = false;
+            musicSource.loop = true;
+        }
+
+        void PlayArcade(AudioClip clip, float pitch, float volume = 1f)
+        {
+            if (clip == null || sfxSource == null) return;
+            sfxSource.pitch = pitch;
+            sfxSource.PlayOneShot(clip, sfxVolume * volume * SaveSystem.SfxVolume);
+        }
+
+        void OnDestroy()
+        {
+            if (sfxSource != null) Destroy(sfxSource.gameObject);
         }
 
         /// <summary>Botón Salir (o fin de la partida).</summary>
@@ -72,6 +115,7 @@ namespace Alfredo
             foreach (var pz in pizzas) Recycle(pz);
             pizzas.Clear(); pizzaSpeeds.Clear();
             panel.SetActive(false);
+            if (musicSource != null) musicSource.Stop();
             var p = player;
             player = null;
             p.SetInArcade(false);
@@ -134,7 +178,9 @@ namespace Alfredo
                 if (pr.Overlaps(catchRect))
                 {
                     score += pointsPerPizza;
-                    AudioManager.PlaySfx(Sfx.Pickup);
+                    // La moneda sube de tono mientras te acercas a ganar.
+                    if (pickupClip != null) PlayArcade(pickupClip, 1f + 0.5f * Mathf.Clamp01(score / (float)pointsToWin));
+                    else AudioManager.PlaySfx(Sfx.Pickup);
                     Remove(i);
                     RefreshTexts();
                     if (score >= pointsToWin) Finish(true);
@@ -142,7 +188,7 @@ namespace Alfredo
                 else if (pos.y < -playArea.rect.height * 0.5f - pizzaSize.y)
                 {
                     misses++;
-                    AudioManager.PlaySfx(Sfx.Denied);
+                    if (missClip != null) PlayArcade(missClip, 1f); else AudioManager.PlaySfx(Sfx.Denied);
                     Remove(i);
                     RefreshTexts();
                     if (misses >= allowedMisses) Finish(false);
@@ -222,7 +268,10 @@ namespace Alfredo
             won = victory;
             endTimer = 1.8f;
             centerText.text = victory ? "¡GANASTE!\nPremio: un fusible" : "FIN DEL JUEGO\nSe te escaparon 3 pizzas";
-            AudioManager.PlaySfx(victory ? Sfx.PowerOn : Sfx.Denied);
+            if (musicSource != null) musicSource.Stop();
+            var end = victory ? winClip : loseClip;
+            if (end != null) PlayArcade(end, 1f, 1.2f);
+            else AudioManager.PlaySfx(victory ? Sfx.PowerOn : Sfx.Denied);
         }
 
         void RefreshTexts()

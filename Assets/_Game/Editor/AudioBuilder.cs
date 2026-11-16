@@ -53,6 +53,12 @@ namespace Alfredo.EditorTools
             (Sfx.FuseInstalled, "fusible_instalar.wav", 0.85f),
             (Sfx.Switch, "interruptor.wav", 0.8f),
             (Sfx.TiredBreath, "respiracion_cansada.wav", 0.75f),
+            // Tensión: golpe y servos al levantarse el primer animatrónico; bucle de persecución (sube con la cercanía)
+            (Sfx.Awaken, "despertar.wav", 0.9f),
+            // Más bajo que antes: acompaña la persecución sin tapar la guitarra de Bongo, la canción de Rufus
+            // ni la risa de Alfredo.
+            (Sfx.ChaseLoop, "persecucion_loop.wav", 0.35f),
+            (Sfx.CameraSwitch, "cam_cambio.wav", 0.85f),
         };
 
         /// <summary>Música del menú (solo el menú). Se acepta .ogg, .mp3 o .wav con el nombre musica_menu.</summary>
@@ -70,7 +76,7 @@ namespace Alfredo.EditorTools
                 e.FindPropertyRelative("clip").objectReferenceValue = Load(Clips[i].file);
                 e.FindPropertyRelative("volume").floatValue = Clips[i].volume;
             }
-            so.FindProperty("ambience").objectReferenceValue = Load("snd_ambience.mp3");
+            so.FindProperty("ambience").objectReferenceValue = Load("amb_amenaza.wav");   // retumbe, ventilación y metal lejano
             so.FindProperty("menuMusic").objectReferenceValue = menu ? LoadMenuMusic() : null;
             so.ApplyModifiedPropertiesWithoutUndo();
         }
@@ -105,7 +111,8 @@ namespace Alfredo.EditorTools
                 bool longClip = clip != null && clip.length > 8f;
                 s.loadType = longClip ? AudioClipLoadType.Streaming : AudioClipLoadType.DecompressOnLoad;
                 s.compressionFormat = AudioCompressionFormat.Vorbis;
-                s.quality = 0.6f;
+                // Ambientes y bucles largos (drones, ruido de fondo): calidad algo menor, no se nota y pesan bastante menos.
+                s.quality = longClip ? 0.42f : 0.6f;
                 // Ajusta la frecuencia de muestreo al contenido real del sonido: pesa menos sin perder calidad audible.
                 s.sampleRateSetting = AudioSampleRateSetting.OptimizeSampleRate;
                 imp.defaultSampleSettings = s;

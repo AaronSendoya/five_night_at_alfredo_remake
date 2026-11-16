@@ -16,10 +16,14 @@ namespace Alfredo
         [Header("Monitor de cámaras")]
         [Tooltip("Acercamiento en las cámaras de seguridad para que haya margen para el paneo")]
         [SerializeField] float monitorZoom = 0.8f;
-        [Tooltip("Segundos de un barrido completo izquierda -> derecha -> izquierda")]
-        [SerializeField] float panPeriod = 18f;
+        [Tooltip("Segundos que tarda el motor en ir de un extremo al otro")]
+        [SerializeField] float panTravel = 6.5f;
+        [Tooltip("Segundos detenida en cada extremo")]
+        [SerializeField] float panDwell = 2.2f;
+        [Tooltip("Acercamiento extra al cambiar de cámara que se corrige solo (reenfoque del lente)")]
+        [SerializeField] float refocusZoom = 0.07f;
 
-        float panStart;
+        float panStart, panOffset;
         Vector2 lastJitter;
         /// <summary>Sacudida momentánea (interferencias del monitor), en unidades.</summary>
         public Vector2 Jitter { get; set; }
@@ -44,7 +48,12 @@ namespace Alfredo
 
         public void ShowZone(ZoneInfo zone)
         {
-            if (zone != overrideZone) panStart = Time.unscaledTime;
+            if (zone != overrideZone)
+            {
+                panStart = Time.unscaledTime;
+                // Cada cámara está en un punto distinto de su barrido (no todas arrancan en la izquierda).
+                panOffset = Random.value * 2f * (panTravel + panDwell);
+            }
             overrideZone = zone;
             Snap();
         }
@@ -84,11 +93,25 @@ namespace Alfredo
             Vector2 focus = player.Position + Vector2.up * 2.5f;
             if (overrideZone != null)
             {
-                // Cámara de seguridad: barre despacio de izquierda a derecha y vuelve, con una pausa en cada extremo.
-                float ph = (Time.unscaledTime - panStart) / Mathf.Max(1f, panPeriod);
-                float k = Mathf.Clamp(-Mathf.Cos(ph * Mathf.PI * 2f) * 1.25f, -1f, 1f);
+                // Cámara de seguridad con motor: arranca y frena suave, se detiene en cada extremo y vuelve.
+                float since = Time.unscaledTime - panStart;
+                float cycle = 2f * (panTravel + panDwell);
+                float t = Mathf.Repeat(since + panOffset, cycle);
+                float k;
+                bool moving;
+                if (t < panTravel) { k = Mathf.SmoothStep(-1f, 1f, t / panTravel); moving = true; }
+                else if (t < panTravel + panDwell) { k = 1f; moving = false; }
+                else if (t < 2f * panTravel + panDwell) { k = Mathf.SmoothStep(1f, -1f, (t - panTravel - panDwell) / panTravel); moving = true; }
+                else { k = -1f; moving = false; }
                 float range = Mathf.Max(0f, r.width * 0.5f - halfW);
                 focus = new Vector2(r.center.x + k * range, r.center.y);
+                // Vibración mínima del motor mientras gira.
+                if (moving) focus += new Vector2(0f, (Mathf.PerlinNoise(Time.unscaledTime * 18f, 0.3f) - 0.5f) * 0.05f);
+                // Reenfoque al cambiar de cámara: entra un poco cerrada y se ajusta con un pequeño rebote.
+                float fz = refocusZoom * Mathf.Exp(-5.5f * since) * Mathf.Cos(since * 11f);
+                size *= 1f - fz;
+                cam.orthographicSize = size;
+                halfW = size * aspect; halfH = size;
                 if (blend < 1f) blend = Mathf.Max(blend, 0.25f);
             }
             Vector2 target = new Vector2(

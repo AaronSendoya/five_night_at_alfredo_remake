@@ -16,9 +16,9 @@ namespace Alfredo
         [SerializeField] SpriteFrameAnimator anim;
         [SerializeField] DirectionalSprites sprites;
         [SerializeField] DirectionalSprites runSprites;
-        [Tooltip("Los mismos cuadros, pero con la linterna en la mano (se usan cuando ya la recogió)")]
-        [SerializeField] DirectionalSprites lightSprites;
-        [SerializeField] DirectionalSprites lightRunSprites;
+        [Tooltip("Respiración en reposo: 2 cuadros por dirección (el segundo con el torso un píxel más abajo)")]
+        [SerializeField] DirectionalSprites idleSprites;
+        [SerializeField] float idleFps = 1.15f;
         [SerializeField] Flashlight flashlight;
         [SerializeField] SpriteMotion motion;
         [SerializeField] Sprite[] hideFrames;
@@ -54,10 +54,19 @@ namespace Alfredo
         float warpCooldown;
         bool warping;
         float hideAnim;
-        float stepTimer;
+        Facing animFacing;
         readonly HashSet<object> locks = new HashSet<object>();
 
         public Facing Facing { get; private set; } = Facing.Down;
+        /// <summary>
+        /// Hacia dónde apunta la linterna (grados, 0 = arriba, antihorario): sigue la dirección real del joystick en
+        /// 360°, gira con la velocidad de una mano (no salta) y nunca se sale del lado hacia el que mira el cuerpo.
+        /// </summary>
+        public float AimAngle { get; private set; } = 180f;
+        [Tooltip("Grados por segundo que gira la mano con la linterna")]
+        [SerializeField] float aimTurnSpeed = 600f;
+        [Tooltip("Cuánto puede apuntar la linterna fuera de la dirección del cuerpo")]
+        [SerializeField] float aimMaxOffset = 70f;
         public Vector2 Position => rb != null ? rb.position : (Vector2)transform.position;
         /// <summary>Centro del cuerpo (los pies están en Position).</summary>
         public Vector2 BodyCenter => Position + Vector2.up * bodyCenterHeight;
@@ -95,6 +104,15 @@ namespace Alfredo
             body = GetComponent<BoxCollider2D>();
             Inventory = GetComponent<Inventory>();
             stamina = staminaMax;
+            animFacing = Facing;
+            // Pasos sincronizados con las piernas: suena cada vez que un pie se adelanta en el dibujo.
+            if (anim != null) anim.StepAdvanced += OnAnimStep;
+            if (anim != null) DustPuff.UseMaterial(anim.Renderer.sharedMaterial);
+        }
+
+        void OnDestroy()
+        {
+            if (anim != null) anim.StepAdvanced -= OnAnimStep;
         }
 
         public void Lock(object owner) => locks.Add(owner);
@@ -152,7 +170,7 @@ namespace Alfredo
             IsRunning = wantsRun;
 
             Facing = FacingUtil.FromVector(moveInput, Facing);
-            UpdateFootsteps(dt);
+            UpdateAim(dt);
             if (hideAnim > 0f)
             {
                 hideAnim -= dt;
@@ -160,9 +178,13 @@ namespace Alfredo
             }
             else if (anim != null && !IsHidden)
             {
-                anim.SetFrames(FramesFor(Facing, IsRunning));
-                anim.fps = IsRunning ? 12f : 8f;
-                anim.Play(IsMoving);
+                // El "giro" visual solo al cambiar de dirección, no al pasar de caminar a correr.
+                // Quieto respira (2 cuadros lentos); al moverse, la caminata o la carrera.
+                bool idle = !IsMoving && HasIdle(Facing);
+                anim.SetFrames(idle ? idleSprites.Get(Facing) : FramesFor(Facing, IsRunning), Facing != animFacing);
+                animFacing = Facing;
+                anim.fps = idle ? idleFps : IsRunning ? 12f : 8f;
+                anim.Play(IsMoving || idle);
             }
 
             if (!warping && warpCooldown <= 0f && !IsHidden)
@@ -172,31 +194,44 @@ namespace Alfredo
             }
         }
 
-        /// <summary>Un paso cada cierto tiempo mientras camina (más rápido y más fuerte al correr).</summary>
-        void UpdateFootsteps(float dt)
+        /// <summary>Un paso en cada pisada del dibujo (más fuerte al correr).</summary>
+        void OnAnimStep(int cycleStep)
         {
-            if (!IsMoving || IsHidden || warping || !CanMove)
-            {
-                stepTimer = 0f;
-                return;
-            }
-            stepTimer -= dt;
-            if (stepTimer > 0f) return;
-            stepTimer = IsRunning ? 0.2f : 0.34f;
-            AudioManager.PlayStep(IsRunning ? 1f : 0.65f);
+            if ((cycleStep & 1) == 0) return;
+            if (!IsMoving || IsHidden || warping || !CanMove || hideAnim > 0f) return;
+            AudioManager.PlayStep(IsRunning ? 1f : 0.6f);
         }
 
+        /// <summary>
+        /// Cuerpo sin la linterna dibujada: la linterna es un objeto aparte (HeldFlashlight) que gira 360° en la mano.
+        /// </summary>
         Sprite[] FramesFor(Facing f, bool running)
         {
-            bool lit = flashlight != null && flashlight.HasFlashlight;
-            var walk = lit && lightSprites != null && lightSprites.Get(f) != null && lightSprites.Get(f).Length > 0 ? lightSprites : sprites;
-            var run = lit && lightRunSprites != null && lightRunSprites.Get(f) != null && lightRunSprites.Get(f).Length > 0 ? lightRunSprites : runSprites;
-            if (running && run != null)
+            if (running && runSprites != null)
             {
-                var r = run.Get(f);
+                var r = runSprites.Get(f);
                 if (r != null && r.Length > 0) return r;
             }
-            return walk.Get(f);
+            return sprites.Get(f);
+        }
+
+        bool HasIdle(Facing f)
+        {
+            if (idleSprites == null) return false;
+            var i = idleSprites.Get(f);
+            return i != null && i.Length > 0;
+        }
+
+        static float AngleOf(Vector2 v) => Mathf.Atan2(-v.x, v.y) * Mathf.Rad2Deg;
+
+        void UpdateAim(float dt)
+        {
+            float target = moveInput.sqrMagnitude > 0.04f ? AngleOf(moveInput) : AimAngle;
+            float aim = Mathf.MoveTowardsAngle(AimAngle, target, aimTurnSpeed * dt);
+            // Sin salirse del lado del cuerpo: al darse vuelta, la mano gira con él.
+            float facing = Facing.ToAngle();
+            float off = Mathf.Clamp(Mathf.DeltaAngle(facing, aim), -aimMaxOffset, aimMaxOffset);
+            AimAngle = Mathf.Repeat(facing + off, 360f);
         }
 
         void FixedUpdate()
@@ -228,7 +263,9 @@ namespace Alfredo
             transform.position = position;
             rb.linearVelocity = Vector2.zero;
             Facing = facing;
-            if (anim != null) { anim.SetFrames(FramesFor(facing, false)); anim.Play(false); }
+            AimAngle = facing.ToAngle();
+            if (anim != null) { anim.SetFrames(FramesFor(facing, false), facing != animFacing); anim.Play(false); }
+            animFacing = facing;
             Physics2D.SyncTransforms();
         }
 
@@ -237,29 +274,52 @@ namespace Alfredo
             IsHidden = true;
             CurrentHidingSpot = spot;
             rb.linearVelocity = Vector2.zero;
-            if (motion != null && spot != null) motion.Vanish(spot.transform.position, spot.IsVent);
-            if (anim != null && hideFrames != null && hideFrames.Length > 0)
+            float dur = spot != null && spot.IsVent ? 0.42f : 0.36f;
+            if (spot != null)
             {
-                // Animación breve de agacharse antes de desaparecer en el escondite.
-                anim.Play(false);
-                anim.SetFrames(hideFrames);
-                anim.fps = hideFrames.Length / hideAnimSeconds;
-                anim.Play(true);
-                hideAnim = hideAnimSeconds;
+                // Se gira hacia el escondite antes de meterse (sin histéresis: hacia donde está de verdad).
+                Vector2 to = (Vector2)spot.transform.position - Position;
+                if (to.sqrMagnitude > 0.04f)
+                {
+                    Facing = Mathf.Abs(to.y) >= Mathf.Abs(to.x) ? (to.y > 0f ? Facing.Up : Facing.Down) : (to.x > 0f ? Facing.Right : Facing.Left);
+                    AimAngle = Facing.ToAngle();
+                }
+                if (motion != null) motion.Vanish(spot.transform.position, spot.IsVent);
             }
+            // Se agacha mientras entra: de frente con los cuadros de agacharse; de lado o de espaldas, con la
+            // postura baja de la respiración.
+            Sprite[] crouch = Facing == Facing.Down && hideFrames != null && hideFrames.Length > 0 ? hideFrames
+                : HasIdle(Facing) ? idleSprites.Get(Facing) : null;
+            if (anim != null && crouch != null)
+            {
+                anim.Play(false);
+                anim.SetFrames(crouch, Facing != animFacing);
+                animFacing = Facing;
+                anim.fps = crouch.Length / (dur * 0.6f);
+                anim.Play(true, 0f);
+                hideAnim = dur;
+            }
+            else if (motion != null) hideAnim = dur;
             else SetVisible(false);
             HiddenChanged?.Invoke(true);
         }
 
-        public void Unhide(Vector2 exitPosition)
+        public void Unhide(Vector2 exitPosition) => Unhide(exitPosition, exitPosition);
+
+        /// <param name="from">Escondite o rejilla por donde sale: el cuerpo asoma desde ahí hasta 'exitPosition'.</param>
+        public void Unhide(Vector2 exitPosition, Vector2 from)
         {
             if (!IsHidden) return;
             bool wasVent = CurrentHidingSpot != null && CurrentHidingSpot.IsVent;
             IsHidden = false;
             CurrentHidingSpot = null;
-            if (motion != null) motion.Appear(wasVent);
             hideAnim = 0f;
-            Teleport(exitPosition, Facing);
+            // Sale mirando hacia afuera del escondite.
+            Vector2 away = exitPosition - from;
+            Facing exitFacing = away.sqrMagnitude < 0.04f ? Facing
+                : Mathf.Abs(away.y) >= Mathf.Abs(away.x) ? (away.y > 0f ? Facing.Up : Facing.Down) : (away.x > 0f ? Facing.Right : Facing.Left);
+            Teleport(exitPosition, exitFacing);
+            if (motion != null) motion.Appear(wasVent, from);
             if (wasVent) invulnerableUntil = Mathf.Max(invulnerableUntil, Time.time + ventExitInvulnerableSeconds);
             SetVisible(true);
             HiddenChanged?.Invoke(false);
@@ -269,7 +329,7 @@ namespace Alfredo
         {
             InArcade = on;
             rb.linearVelocity = Vector2.zero;
-            if (on) Facing = Facing.Up;
+            if (on) { Facing = Facing.Up; AimAngle = 0f; }
             if (anim != null) { anim.SetFrames(FramesFor(Facing, false)); anim.Play(false); }
         }
 

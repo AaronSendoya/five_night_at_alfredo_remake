@@ -36,14 +36,14 @@ namespace Alfredo
         void Refresh()
         {
             int unlocked = SaveSystem.UnlockedNight;
-            continueLabel.text = SaveSystem.AllNightsCompleted ? "Jugar noche 4" : $"Continuar: noche {unlocked}";
+            continueLabel.text = SaveSystem.AllNightsCompleted ? $"Jugar noche {SaveSystem.MaxNight}" : $"Continuar: noche {unlocked}";
             for (int i = 0; i < nightButtons.Length; i++)
             {
                 bool open = i + 1 <= unlocked;
                 nightButtons[i].interactable = open;
                 nightLabels[i].text = open ? $"Noche {i + 1}" : $"Noche {i + 1} (bloqueada)";
             }
-            progressText.text = SaveSystem.AllNightsCompleted ? "Completaste las cuatro noches" : $"Noches desbloqueadas: {unlocked} de {SaveSystem.MaxNight}";
+            progressText.text = SaveSystem.AllNightsCompleted ? "Completaste todas las noches disponibles" : $"Noches desbloqueadas: {unlocked} de {SaveSystem.MaxNight}";
         }
 
         void Show(GameObject panel)

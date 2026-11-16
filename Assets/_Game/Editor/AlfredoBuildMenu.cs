@@ -10,6 +10,8 @@ namespace Alfredo.EditorTools
     {
         const string NightsFolder = "Assets/_Game/Data/Noches";
         const string ApkPath = "Builds/CincoNochesConAlfredo.apk";
+        const string AppName = "Five Nights at Alfredo's";
+        const string IconFolder = "Assets/_Game/Icono";
 
         [MenuItem("Alfredo/1. Construir escenas", priority = 10)]
         public static void BuildScenes()
@@ -31,19 +33,26 @@ namespace Alfredo.EditorTools
             Debug.Log("[Alfredo] Listo: escenas Menú y Juego creadas y añadidas a la compilación.");
         }
 
-        /// <summary>Configuración de las 4 noches, tal como night_settings en la rama aaron.</summary>
+        /// <summary>Configuración de las noches (1-4 como night_settings en la rama aaron; la 5 repite la 4 y suma a Fausto).</summary>
         static NightConfig[] CreateNights()
         {
             Directory.CreateDirectory(NightsFolder);
+            // Hora de activación en el reloj del juego (70 s = 1 hora): M(h, min) = segundos desde las 12:00 AM.
+            const float H = 70f;
+            float M(int h, int min) => h * H + min * H / 60f;
             var data = new[]
             {
-                // ai: Alfredo, Matilda, Bongo, Rufus | espera (s) | persecuciones | fusibles: intervalo, %, rotos al inicio, aparición
-                // Fusibles ajustados: antes se quemaban demasiado rápido (70 s / 40 %); ahora el intervalo es
-                // más largo, la probabilidad menor y aparecen más repuestos.
-                new { n = 1, ai = new[] { 0, 5, 5, 5 },     boot = new[] { 0f, 130f, 110f, 140f }, chases = 2, burn = 110f, chance = 30f, broken = 0, spawn = 35f },
-                new { n = 2, ai = new[] { 10, 10, 10, 10 }, boot = new[] { 130f, 80f, 70f, 50f },  chases = 3, burn = 95f, chance = 35f, broken = 0, spawn = 30f },
-                new { n = 3, ai = new[] { 15, 15, 15, 15 }, boot = new[] { 70f, 40f, 30f, 10f },   chases = 4, burn = 85f, chance = 40f, broken = 1, spawn = 25f },
-                new { n = 4, ai = new[] { 20, 20, 20, 20 }, boot = new[] { 40f, 30f, 20f, 10f },   chases = 4, burn = 75f, chance = 45f, broken = 2, spawn = 20f },
+                // ai: Alfredo, Matilda, Bongo, Rufus | espera (s): Alfredo, Matilda, Bongo, Rufus | Fausto (hora)
+                // | persecuciones | fusibles: intervalo, %, rotos al inicio, aparición
+                // Noche 1: Alfredo y Rufus no se activan.
+                new { n = 1, ai = new[] { 0, 5, 5, 0 },     boot = new[] { 0f, M(2, 30), M(2, 0), M(2, 0) },     fausto = 1f,   chases = 2, burn = 110f, chance = 30f, broken = 0, spawn = 35f },
+                new { n = 2, ai = new[] { 10, 10, 10, 10 }, boot = new[] { M(2, 0), M(1, 10), M(1, 0), M(2, 0) }, fausto = 1f,   chases = 3, burn = 95f, chance = 35f, broken = 0, spawn = 30f },
+                new { n = 3, ai = new[] { 15, 15, 15, 15 }, boot = new[] { M(1, 0), M(0, 15), M(0, 20), M(1, 0) }, fausto = 1f,  chases = 4, burn = 85f, chance = 40f, broken = 1, spawn = 25f },
+                new { n = 4, ai = new[] { 20, 20, 20, 20 }, boot = new[] { M(0, 30), M(0, 10), M(0, 5), M(0, 30) }, fausto = 1f, chases = 4, burn = 75f, chance = 45f, broken = 2, spawn = 20f },
+                // Noche 5: como la 4 (IA, fusibles, zonas). Lo nuevo: Fausto (1:00 AM) y 5 repuestos a la vez.
+                new { n = 5, ai = new[] { 20, 20, 20, 20 }, boot = new[] { M(0, 15), M(0, 10), M(0, 5), M(0, 10) }, fausto = 1f, chases = 4, burn = 75f, chance = 45f, broken = 2, spawn = 20f },
+                // Noche 6: idéntica a la 5 salvo las horas de activación y que empieza con un solo fusible en el panel.
+                new { n = 6, ai = new[] { 20, 20, 20, 20 }, boot = new[] { M(0, 10), M(0, 10), M(0, 5), M(0, 5) },  fausto = 0.5f, chases = 4, burn = 75f, chance = 45f, broken = 3, spawn = 20f },
             };
             var result = new NightConfig[data.Length];
             for (int i = 0; i < data.Length; i++)
@@ -66,8 +75,13 @@ namespace Alfredo.EditorTools
                 cfg.fuseBurnChance = d.chance;
                 cfg.startBrokenFuses = d.broken;
                 cfg.fuseSpawnSeconds = d.spawn;
-                // Desde la noche 3 no aparecen repuestos en las zonas más peligrosas (los animatrónicos y Shadow Alfredo).
-                cfg.fuseExcludedZones = d.n >= 3 ? new[] { "Escenario", "Cuarto secreto" } : new string[0];
+                // Fausto: solo desde la noche 5; sale de la Sala clausurada a la hora indicada (noche 6: 12:30 AM).
+                cfg.aiFausto = d.n >= 5 ? 20 : 0;
+                cfg.faustoFromHour = d.fausto;
+                cfg.maxFusesOnMap = d.n >= 5 ? 5 : 4;
+                // La Sala clausurada (guarida de Springtrap) nunca recibe repuestos al azar. Desde la noche 3 tampoco
+                // aparecen en las zonas más peligrosas (los animatrónicos y Shadow Alfredo).
+                cfg.fuseExcludedZones = d.n >= 3 ? new[] { "Escenario", "Cuarto secreto", "Sala clausurada" } : new[] { "Sala clausurada" };
                 EditorUtility.SetDirty(cfg);
                 result[i] = cfg;
             }
@@ -79,7 +93,9 @@ namespace Alfredo.EditorTools
         public static void ConfigureAndroid()
         {
             PlayerSettings.companyName = "UNIVALLE";
-            PlayerSettings.productName = "Cinco Noches con Alfredo";
+            // Nombre que se ve bajo el ícono al instalar. El identificador del paquete no cambia: se instala
+            // como actualización y conserva el progreso guardado.
+            PlayerSettings.productName = AppName;
             PlayerSettings.SetApplicationIdentifier(UnityEditor.Build.NamedBuildTarget.Android, "com.univalle.cinconochesalfredo");
             PlayerSettings.bundleVersion = "1.0";
             PlayerSettings.Android.bundleVersionCode = 1;
@@ -89,6 +105,7 @@ namespace Alfredo.EditorTools
             PlayerSettings.allowedAutorotateToPortrait = false;
             PlayerSettings.allowedAutorotateToPortraitUpsideDown = false;
             PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel26;
+            ConfigureIcons();
             PlayerSettings.SetScriptingBackend(UnityEditor.Build.NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);
             // Solo ARM64: es lo que usan los teléfonos reales. x86-64 (emulador) duplicaba las librerías nativas.
             PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
@@ -103,6 +120,55 @@ namespace Alfredo.EditorTools
             if (EditorUserBuildSettings.activeBuildTarget != BuildTarget.Android)
                 EditorUserBuildSettings.SwitchActiveBuildTarget(BuildTargetGroup.Android, BuildTarget.Android);
             Debug.Log("[Alfredo] Android configurado: horizontal, Android 8 o superior, IL2CPP, ARM64, optimizado para peso.");
+        }
+
+        /// <summary>
+        /// Ícono de la app: el normal (cuadrado), el redondo y el adaptativo de Android 8+ (fondo liso + la cara
+        /// reducida al centro, para que la máscara circular o redondeada del lanzador no corte ojos ni boca).
+        /// </summary>
+        static void ConfigureIcons()
+        {
+            var legacy = IconTexture("icono");
+            var round = IconTexture("icono_redondo");
+            var back = IconTexture("icono_fondo");
+            var front = IconTexture("icono_frente");
+            if (legacy == null || back == null || front == null)
+            {
+                Debug.LogWarning("[Alfredo] Faltan las imágenes del ícono en " + IconFolder);
+                return;
+            }
+            var target = UnityEditor.Build.NamedBuildTarget.Android;
+            PlayerSettings.SetIcons(UnityEditor.Build.NamedBuildTarget.Unknown, new[] { legacy }, IconKind.Any);
+            SetIcons(target, UnityEditor.Android.AndroidPlatformIconKind.Legacy, legacy);
+            SetIcons(target, UnityEditor.Android.AndroidPlatformIconKind.Round, round != null ? round : legacy);
+            SetIcons(target, UnityEditor.Android.AndroidPlatformIconKind.Adaptive, back, front);
+        }
+
+        static void SetIcons(UnityEditor.Build.NamedBuildTarget target, PlatformIconKind kind, params Texture2D[] layers)
+        {
+            var icons = PlayerSettings.GetPlatformIcons(target, kind);
+            foreach (var icon in icons) icon.SetTextures(layers);
+            PlayerSettings.SetPlatformIcons(target, kind, icons);
+        }
+
+        static Texture2D IconTexture(string name)
+        {
+            string path = $"{IconFolder}/{name}.png";
+            var importer = AssetImporter.GetAtPath(path) as TextureImporter;
+            if (importer == null) return null;
+            bool dirty = importer.textureType != TextureImporterType.Default || importer.mipmapEnabled
+                || importer.textureCompression != TextureImporterCompression.Uncompressed || importer.npotScale != TextureImporterNPOTScale.None;
+            if (dirty)
+            {
+                importer.textureType = TextureImporterType.Default;
+                importer.mipmapEnabled = false;
+                importer.alphaIsTransparency = true;
+                importer.npotScale = TextureImporterNPOTScale.None;
+                importer.textureCompression = TextureImporterCompression.Uncompressed;
+                importer.filterMode = FilterMode.Bilinear;
+                importer.SaveAndReimport();
+            }
+            return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
         }
 
         /// <summary>

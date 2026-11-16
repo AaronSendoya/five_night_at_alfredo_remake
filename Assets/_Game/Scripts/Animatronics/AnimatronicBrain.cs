@@ -16,10 +16,14 @@ namespace Alfredo
         [SerializeField] protected AnimatronicSenses senses;
         [SerializeField] protected Transform visual;
         [SerializeField] Sprite jumpscareSprite;
+        [Tooltip("Cuadros del susto en primer plano: penumbra, iluminado, invertido (sp_susto_*)")]
+        [SerializeField] Sprite[] jumpscareFrames;
         [Tooltip("Grito propio al atraparte")]
         [SerializeField] AudioClip scream;
         [Tooltip("Frases (en inglés) que dice tras atraparte: se elige una al azar, sin repetir la anterior")]
         [SerializeField] AudioClip[] deathLines;
+        [Tooltip("Texto de cada frase (mismo orden): se muestra como subtítulo durante el susto")]
+        [SerializeField] string[] deathLineTexts;
         int lastLine = -1;
         [SerializeField] protected float catchRadius = 1.8f;
 
@@ -62,6 +66,9 @@ namespace Alfredo
         public AnimatronicId Id => id;
         public string DisplayName => displayName;
         public Sprite JumpscareSprite => jumpscareSprite;
+        public Sprite[] JumpscareFrames => jumpscareFrames;
+        /// <summary>Texto de la última frase elegida con NextDeathLine (vacío si no hay subtítulo).</summary>
+        public string LastDeathLineText => deathLineTexts != null && lastLine >= 0 && lastLine < deathLineTexts.Length ? deathLineTexts[lastLine] : "";
         public AudioClip Scream => scream;
         public AudioClip NextDeathLine()
         {
@@ -88,15 +95,31 @@ namespace Alfredo
         /// <summary>Ajuste global: +15 % al patrullar y +32 % al perseguir respecto al original.
         /// Noche 1: persiguen a ~5,6 px/f (el jugador camina a 6 y corre a 10,8); noche 4 (x1,30): ~7,3, hay que correr.</summary>
         const float MoveBoost = 1.15f, ChaseBoost = 1.32f;
-        protected float PatrolSpeed => GameUnits.Speed(2.75f) * NightSpeed * MoveBoost;
-        protected float ChaseSpeed => GameUnits.Speed(4.25f) * NightSpeed * ChaseBoost;
+        /// <summary>Noches 1 a 3: un poco más rápidos (patrulla +8 %, caza +6 %). Rufus no: tiene su propio aumento.</summary>
+        protected virtual bool UsesEarlyBoost => true;
+        float EarlyMove => UsesEarlyBoost && DifficultyNight <= 3 ? 1.08f : 1f;
+        float EarlyChase => UsesEarlyBoost && DifficultyNight <= 3 ? 1.06f : 1f;
+        /// <summary>Noches 4 y 5: patrulla un 7 % más rápida (solo Bongo y Matilda, para que se note el salto desde la 3).</summary>
+        protected virtual bool UsesLatePatrolBoost => false;
+        float LatePatrol => UsesLatePatrolBoost && DifficultyNight >= 4 ? 1.07f : 1f;
+        protected float PatrolSpeed => GameUnits.Speed(2.75f) * NightSpeed * MoveBoost * EarlyMove * LatePatrol;
+        protected float ChaseSpeed => GameUnits.Speed(4.25f) * NightSpeed * ChaseBoost * EarlyChase * HuntEase;
+        /// <summary>Desde la noche 3 la caza de Bongo, Matilda y Fausto es un poco más lenta (−4 %): se nota apenas.</summary>
+        protected float HuntEase => DifficultyNight >= 3 ? 0.96f : 1f;
+        protected int DifficultyNight { get; private set; } = 1;
+        /// <summary>Número real de la noche (la dificultad base se queda en 4 desde la 4, pero la 5 y la 6 se pueden ajustar aparte).</summary>
+        protected int NightNumber { get; private set; } = 1;
+        /// <summary>Desde la noche 4 algunas velocidades son valores fijos (px/fotograma) en lugar del cálculo por multiplicadores.</summary>
+        protected float Late(float computed, float fixedPx) => DifficultyNight >= 4 ? GameUnits.Speed(fixedPx) : computed;
         /// <summary>Convierte píxeles por fotograma del original a unidades/s, ya con el ajuste de la noche (al moverse).</summary>
-        protected float Px(float pixelsPerFrame) => GameUnits.Speed(pixelsPerFrame) * NightSpeed * MoveBoost;
+        protected float Px(float pixelsPerFrame) => GameUnits.Speed(pixelsPerFrame) * NightSpeed * MoveBoost * EarlyMove;
         /// <summary>Igual que Px pero para persecuciones/embestidas.</summary>
-        protected float PxChase(float pixelsPerFrame) => GameUnits.Speed(pixelsPerFrame) * NightSpeed * ChaseBoost;
+        protected float PxChase(float pixelsPerFrame) => GameUnits.Speed(pixelsPerFrame) * NightSpeed * ChaseBoost * EarlyChase;
         protected virtual bool CanCatch => true;
         /// <summary>Permite actuar aunque esté dormido esta noche (IA 0) o aún no haya despertado (Rastreo de Alfredo).</summary>
         protected virtual bool ForceAwake => false;
+        /// <summary>Se mueve y se ve "de caza" (paso rápido, encorvado, ojos encendidos). Solo afecta a lo visual.</summary>
+        protected virtual bool LooksHunting => IsHunting;
         protected float PatienceSeconds => Mathf.Max(5f, 14f - AiLevel * 0.4f);
 
         protected virtual void Awake()
@@ -112,9 +135,13 @@ namespace Alfredo
             director = d;
             AiLevel = night.AiLevel(id);
             bootRemaining = night.BootSeconds(id);
-            NightSpeed = 1f + 0.10f * Mathf.Max(0, night.night - 1);
-            // Vista: noche 2 = +15 %, noches 3 y 4 = +30 %.
-            senses.NightRange = night.night >= 3 ? 1.3f : night.night == 2 ? 1.15f : 1f;
+            // Desde la noche 4 no sube más: la 5 y siguientes usan la velocidad y la vista de la 4.
+            int dn = night.DifficultyNight;
+            DifficultyNight = dn;
+            NightNumber = night.night;
+            NightSpeed = 1f + 0.10f * Mathf.Max(0, dn - 1);
+            // Vista: noche 2 = +15 %, noches 3 y 4 = +30 %, noche 5 en adelante = +40 % (ven algo más lejos).
+            senses.NightRange = night.night >= 5 ? 1.4f : dn >= 3 ? 1.3f : dn == 2 ? 1.15f : 1f;
             patience = PatienceSeconds;
             zoneTimer = 0f; roamTarget = null;
             OnConfigured(night);
@@ -167,6 +194,7 @@ namespace Alfredo
             var gm = GameManager.Instance;
             if (gm == null || !gm.IsPlaying || DebugFreeze) { motor.Freeze(); return; }
             float dt = Time.deltaTime;
+            motor.HuntMode = LooksHunting;   // solo para cómo se mueve y se ve (no cambia ninguna decisión)
             AlwaysTick(dt);
 
             if ((AiLevel <= 0 || bootRemaining > 0f) && !ForceAwake)
@@ -337,6 +365,8 @@ namespace Alfredo
         {
             var target = director.PickRoamZone(this, here);
             if (target == null) return false;
+            // Algunos animatrónicos (Fausto) prefieren otro camino que las puertas, p. ej. las ventilaciones.
+            if (RoamVia(here, target)) { director.ClearRoam(this); return true; }
             if (!NavGrid.Instance.RandomPointInZone(target, out roamGoal)) { director.ClearRoam(this); return false; }
             roamTarget = target;
             roamStuck = 0f;
@@ -347,6 +377,26 @@ namespace Alfredo
                 return false;
             }
             return true;
+        }
+
+        /// <summary>
+        /// Gancho para cambiar de sala sin usar las puertas (Fausto: ventilaciones). Si devuelve true, el
+        /// animatrónico se encarga él mismo del viaje y la patrulla no navega hacia 'target'.
+        /// </summary>
+        protected virtual bool RoamVia(ZoneInfo here, ZoneInfo target) => false;
+
+        /// <summary>Tras aparecer en otro sitio sin cruzar una puerta (salir por una rejilla): la patrulla empieza de cero ahí.</summary>
+        protected void AfterTeleport(ZoneInfo from, Vector2 at)
+        {
+            previousZone = from;
+            zoneTimer = 0f;
+            hadPath = false;
+            idleTimer = 0f;
+            repathTimer = 0f;
+            roamTarget = null;
+            director?.ClearRoam(this);
+            patience = PatienceSeconds;
+            for (int i = 0; i < breadcrumbs.Length; i++) breadcrumbs[i] = at;
         }
 
         static readonly System.Collections.Generic.List<Warp> exitCandidates = new System.Collections.Generic.List<Warp>();
@@ -386,6 +436,7 @@ namespace Alfredo
         protected bool NavigateTo(Vector2 target, float speed, float dt, float repathEvery = 0.25f)
         {
             motor.Speed = speed;
+            navTarget = target; navTime = Time.time;
             var zones = MapZones.Instance;
             var from = zones.NearestZone(motor.Position);
             var to = zones.NearestZone(target);
@@ -403,6 +454,36 @@ namespace Alfredo
                 lastGoal = goal;
                 if (!motor.SetDestination(goal)) return false;
             }
+            return true;
+        }
+
+        // Último destino al que se dirigió (aunque esté en otra sala): sirve para predecir por qué puertas va a pasar.
+        Vector2 navTarget;
+        float navTime = -99f;
+        static readonly System.Collections.Generic.List<Warp> routeBuf = new System.Collections.Generic.List<Warp>();
+
+        /// <summary>
+        /// Predicción: si va camino de una sala y su ruta pasa por 'target' (la sala del jugador), devuelve la puerta por
+        /// la que entrará y en cuántos segundos llegaría a ella (distancia por la ruta / velocidad). Cuenta varias
+        /// salas de antelación: el aviso no depende de que ya esté pegado a la puerta.
+        /// </summary>
+        public bool PredictEntry(ZoneInfo target, out Warp via, out float eta)
+        {
+            via = null; eta = float.MaxValue;
+            if (!IsAwake || target == null || Time.time - navTime > 0.8f) return false;
+            var zones = MapZones.Instance;
+            var here = zones.NearestZone(motor.Position);
+            var goal = zones.NearestZone(navTarget);
+            if (here == null || goal == null || here == goal || here == target) return false;
+            if (!ZoneRouter.Route(here, goal, routeBuf)) return false;
+            int k = -1;
+            for (int i = 0; i < routeBuf.Count; i++) if (routeBuf[i].ToZone == target) { k = i; break; }
+            if (k < 0) return false;
+            float dist = motor.HasPath ? motor.PathLeft : Vector2.Distance(motor.Position, routeBuf[0].area.center);
+            for (int i = 1; i <= k; i++) dist += Vector2.Distance(routeBuf[i - 1].destination, routeBuf[i].area.center);
+            float speed = Mathf.Max(motor.Speed * 0.75f, motor.CurrentSpeed, 1f);
+            via = routeBuf[k];
+            eta = dist / speed;
             return true;
         }
 

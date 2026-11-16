@@ -4,25 +4,37 @@ using UnityEngine.UI;
 namespace Alfredo
 {
     /// <summary>
-    /// Pista de peligro tras una puerta: si te acercas a una puerta y del otro lado hay un animatrónico
-    /// cerca de la salida, oyes sus pasos apagados (filtro de paso bajo, como a través de la pared) y el
-    /// borde de la pantalla de ese lado late en rojo suave. No dice quién ni dónde exactamente.
+    /// Aviso de que un animatrónico va a entrar a TU sala. Hay dos fuentes:
+    /// 1) Predicción: cada animatrónico despierto que va camino de otra sala calcula su ruta por las puertas; si pasa
+    ///    por la sala del jugador, se sabe por qué puerta entrará y en cuántos segundos llega a ella. Avisa desde
+    ///    'warnAheadSeconds' antes, esté donde esté el jugador (también en salas enormes, lejos de cualquier puerta).
+    /// 2) Cercanía: si te acercas a una puerta y del otro lado hay un animatrónico cerca de la salida (como antes).
+    /// El borde de la pantalla del lado de la puerta late en rojo (cada vez más rápido y fuerte al acercarse), puedes
+    /// tener avisos en varios lados a la vez, y suenan sus pasos apagados como a través de la pared.
     /// </summary>
     [RequireComponent(typeof(PlayerController))]
     public class DoorDangerSense : MonoBehaviour
     {
-        [SerializeField] float doorRange = 17f;      // a qué distancia de la puerta empiezas a notarlo (más anticipación)
+        [Header("Predicción de entrada")]
+        [Tooltip("Segundos de antelación con que avisa antes de que entre por la puerta")]
+        [SerializeField] float warnAheadSeconds = 6.5f;
+        [Header("Cercanía a una puerta")]
+        [SerializeField] float doorRange = 17f;      // a qué distancia de la puerta empiezas a notarlo
         [SerializeField] float otherSideRange = 22f; // a qué distancia de la salida debe estar el animatrónico
+        [Header("Aviso")]
         [SerializeField, Range(0f, 1f)] float maxVolume = 0.75f;
-        [SerializeField, Range(0f, 1f)] float maxGlow = 0.6f;
+        [SerializeField, Range(0f, 1f)] float maxGlow = 0.85f;
         [SerializeField] float lowPassHz = 650f;
 
         PlayerController player;
         AnimatronicDirector director;
         AudioSource source;
         RawImage[] edges;            // 0 arriba, 1 abajo, 2 izquierda, 3 derecha
+        readonly float[] sideDanger = new float[4];
+        readonly float[] sideGlow = new float[4];
+        readonly float[] sidePhase = new float[4];
         float evalTimer, soundTimer;
-        float danger, glow;
+        float danger;
         int side = -1;
         AnimatronicBrain culprit;
 
@@ -45,7 +57,7 @@ namespace Alfredo
             var gm = GameManager.Instance;
             bool live = gm != null && gm.IsPlaying && director != null && !player.IsUndetectable;
             evalTimer -= Time.deltaTime;
-            if (evalTimer <= 0f) { evalTimer = 0.15f; Evaluate(live); }
+            if (evalTimer <= 0f) { evalTimer = 0.1f; Evaluate(live); }
 
             // Sonido: pasos apagados cada poco, más seguidos cuanto más peligro.
             soundTimer -= Time.deltaTime;
@@ -56,33 +68,55 @@ namespace Alfredo
                 if (clip != null)
                 {
                     source.panStereo = side == 2 ? -0.6f : side == 3 ? 0.6f : 0f;
-                    source.PlayOneShot(clip, Mathf.Lerp(0.25f, 1f, danger) * maxVolume * SaveSystem.SfxVolume);
+                    source.PlayOneShot(clip, Mathf.Lerp(0.3f, 1f, danger) * maxVolume * SaveSystem.SfxVolume);
                 }
-                soundTimer = Mathf.Lerp(2.2f, 1.1f, danger) + Random.Range(0f, 0.4f);
+                soundTimer = Mathf.Lerp(1.8f, 0.8f, danger) + Random.Range(0f, 0.3f);
             }
 
-            // Borde rojo que late lento.
-            float target = live ? danger * maxGlow : 0f;
-            glow = Mathf.MoveTowards(glow, target, Time.deltaTime * 1.5f);
-            float pulse = 0.65f + 0.35f * Mathf.Sin(Time.time * 4f);
+            // Borde rojo por lado: sube rápido (que se note) y baja más lento (que no parpadee si la predicción vacila).
             for (int i = 0; i < edges.Length; i++)
             {
+                float target = live ? sideDanger[i] * maxGlow : 0f;
+                sideGlow[i] = Mathf.MoveTowards(sideGlow[i], target, Time.deltaTime * (target > sideGlow[i] ? 3f : 1.2f));
+                sidePhase[i] += Time.deltaTime * Mathf.Lerp(3.5f, 9f, sideDanger[i]);   // late más rápido cuanto más cerca
+                float pulse = 0.68f + 0.32f * Mathf.Sin(sidePhase[i]);
                 var c = edges[i].color;
-                c.a = i == side ? glow * pulse : Mathf.MoveTowards(c.a, 0f, Time.deltaTime * 2f);
+                c.a = sideGlow[i] * pulse;
                 edges[i].color = c;
                 edges[i].enabled = c.a > 0.003f;
             }
+        }
+
+        int SideOf(Vector2 point)
+        {
+            Vector2 d = point - player.Position;
+            return Mathf.Abs(d.y) >= Mathf.Abs(d.x) ? (d.y > 0f ? 0 : 1) : (d.x < 0f ? 2 : 3);
         }
 
         void Evaluate(bool live)
         {
             danger = 0f;
             culprit = null;
+            System.Array.Clear(sideDanger, 0, sideDanger.Length);
             if (!live) return;
             var zone = player.CurrentZone;
             if (zone == null) return;
             var zones = MapZones.Instance;
-            Warp best = null;
+
+            // 1) Predicción: quién va a entrar a esta sala y por dónde.
+            foreach (var a in director.All)
+            {
+                if (a == null || !a.IsAwake) continue;
+                if (a is FaustoBrain fb && fb.InVent) continue;   // por los ductos no usa puertas
+                if (zones.NearestZone(a.Motor.Position) == zone) continue;
+                if (!a.PredictEntry(zone, out var via, out float eta) || eta > warnAheadSeconds) continue;
+                float k = Mathf.Lerp(0.45f, 1f, 1f - Mathf.Clamp01(eta / warnAheadSeconds));
+                int s = SideOf(via.destination);
+                sideDanger[s] = Mathf.Max(sideDanger[s], k);
+                if (k > danger) { danger = k; culprit = a; side = s; }
+            }
+
+            // 2) Cercanía: alguien al otro lado de una puerta que tienes cerca.
             foreach (var w in Warp.All)
             {
                 if (w == null || w.FromZone != zone || w.ToZone == null) continue;
@@ -96,13 +130,10 @@ namespace Alfredo
                     if (dA > otherSideRange) continue;
                     // Se nota desde lejos (mínimo claro) y crece al acercarte a la puerta o al acercarse él a la salida.
                     float k = Mathf.Lerp(0.35f, 1f, 1f - dDoor / doorRange) * Mathf.Lerp(0.45f, 1f, 1f - dA / otherSideRange);
-                    if (k > danger) { danger = k; culprit = a; best = w; }
+                    int s = SideOf(w.area.center);
+                    sideDanger[s] = Mathf.Max(sideDanger[s], k);
+                    if (k > danger) { danger = k; culprit = a; side = s; }
                 }
-            }
-            if (best != null)
-            {
-                Vector2 d = best.area.center - player.Position;
-                side = Mathf.Abs(d.y) >= Mathf.Abs(d.x) ? (d.y > 0f ? 0 : 1) : (d.x < 0f ? 2 : 3);
             }
         }
 
@@ -125,15 +156,15 @@ namespace Alfredo
                 grad.SetPixel(0, y, new Color(1f, 1f, 1f, t * t));
             }
             grad.Apply();
-            var red = new Color(0.85f, 0.05f, 0.05f, 0f);
+            var red = new Color(0.92f, 0.04f, 0.03f, 0f);
             edges = new RawImage[4];
             // anchorMin, anchorMax, tamaño, rotación del degradado
             (Vector2 min, Vector2 max, Vector2 size, float rot)[] cfg =
             {
-                (new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, 220f), 0f),
-                (new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0f, 220f), 180f),
-                (new Vector2(0f, 0f), new Vector2(0f, 1f), new Vector2(260f, 0f), 90f),
-                (new Vector2(1f, 0f), new Vector2(1f, 1f), new Vector2(260f, 0f), -90f),
+                (new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, 260f), 0f),
+                (new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0f, 260f), 180f),
+                (new Vector2(0f, 0f), new Vector2(0f, 1f), new Vector2(320f, 0f), 90f),
+                (new Vector2(1f, 0f), new Vector2(1f, 1f), new Vector2(320f, 0f), -90f),
             };
             for (int i = 0; i < 4; i++)
             {

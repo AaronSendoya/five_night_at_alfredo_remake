@@ -13,10 +13,12 @@ namespace Alfredo
 
         static readonly string[] NightLore =
         {
-            "Primera noche. Contesta el teléfono: el guardia anterior te dejó un mensaje.",
-            "Los animatrónicos están más inquietos que ayer. Vigila los fusibles.",
-            "Alguien ha estado manipulando el panel eléctrico... y no fuiste tú.",
-            "Última noche. Algo despertó en el cuarto que hay detrás del escenario."
+            "Primera noche. El teléfono de la oficina va a sonar: contesta, el guardia anterior te dejó instrucciones.",
+            "Anoche se movieron más de lo que dice el manual. Cuida los fusibles: a oscuras, la pizzería es de ellos.",
+            "Alguien abrió el panel eléctrico durante el día. Tú no tienes la llave... y nadie más trabaja aquí.",
+            "Los golpes detrás del escenario no son las tuberías. Algo en el cuarto secreto ya sabe que estás aquí.",
+            "Fausto, el quinto animatrónico, ya no está encerrado. Te observa y aprende tus rutas: no repitas tus pasos.",
+            "Sexta noche. El panel amaneció con un solo fusible y nadie vino a cambiarlo. Si esta noche no sales, nadie lo va a notar."
         };
 
         [SerializeField] GameObject jumpscarePanel;
@@ -68,8 +70,11 @@ namespace Alfredo
             {
                 victoryPanel.SetActive(true);
                 bool last = gm.Night.night >= SaveSystem.MaxNight;
-                victoryDetail.text = last ? "Sobreviviste a las cuatro noches." : $"Sobreviviste a la noche {gm.Night.night}.";
+                victoryDetail.text = last ? $"Sobreviviste a la noche {gm.Night.night}. Continuará..." : $"Sobreviviste a la noche {gm.Night.night}.";
                 nextNightButton.SetActive(!last);
+                // Última noche: sin "Siguiente noche", el botón Menú queda centrado.
+                var menuBtn = victoryPanel.transform.Find("Menu") as RectTransform;
+                if (menuBtn != null) menuBtn.anchoredPosition = new Vector2(last ? 0f : 240f, menuBtn.anchoredPosition.y);
                 if (confetti != null) confetti.Play();
             }
             if (s == GameState.GameOver)
@@ -80,7 +85,16 @@ namespace Alfredo
             }
         }
 
-        public void ShowJumpscare(Sprite sprite, float seconds) => StartCoroutine(JumpscareRoutine(sprite, seconds));
+        [SerializeField] JumpscareFx jumpscareFx;
+
+        public void ShowJumpscare(Sprite sprite, float seconds) => ShowJumpscare(null, sprite, seconds, null);
+
+        /// <summary>Susto por impacto (JumpscareFx). Sin el componente, cae al temblor de antes.</summary>
+        public void ShowJumpscare(Sprite[] frames, Sprite fallback, float seconds, string line)
+        {
+            if (jumpscareFx != null) { jumpscareFx.Show(frames, fallback, seconds, line); return; }
+            StartCoroutine(JumpscareRoutine(frames != null && frames.Length > 1 && frames[1] != null ? frames[1] : fallback, seconds));
+        }
 
         IEnumerator JumpscareRoutine(Sprite sprite, float seconds)
         {

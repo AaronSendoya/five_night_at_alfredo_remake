@@ -69,6 +69,35 @@ namespace Alfredo
             return int.MaxValue;
         }
 
+        /// <summary>Pasos (en orden) para ir de una zona a otra. False si no hay camino.</summary>
+        public static bool Route(ZoneInfo from, ZoneInfo to, List<Warp> result)
+        {
+            result.Clear();
+            if (from == null || to == null || from == to) return false;
+            var via = new Dictionary<ZoneInfo, Warp>();
+            var queue = new Queue<ZoneInfo>();
+            var visited = new HashSet<ZoneInfo> { from };
+            queue.Enqueue(from);
+            while (queue.Count > 0)
+            {
+                var zone = queue.Dequeue();
+                foreach (var w in Warp.All)
+                {
+                    if (w.FromZone != zone || w.ToZone == null || visited.Contains(w.ToZone)) continue;
+                    visited.Add(w.ToZone);
+                    via[w.ToZone] = w;
+                    if (w.ToZone == to)
+                    {
+                        for (var z = to; z != from; z = via[z].FromZone) result.Add(via[z]);
+                        result.Reverse();
+                        return true;
+                    }
+                    queue.Enqueue(w.ToZone);
+                }
+            }
+            return false;
+        }
+
         public static Warp NextWarp(ZoneInfo from, ZoneInfo to)
         {
             if (from == null || to == null || from == to) return null;

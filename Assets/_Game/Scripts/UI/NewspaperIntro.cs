@@ -49,11 +49,12 @@ namespace Alfredo
             hintRt.anchoredPosition = new Vector2(0f, 40f);
             hintRt.sizeDelta = new Vector2(900f, 50f);
             var hint = hintRt.gameObject.AddComponent<Text>();
-            hint.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            hint.fontSize = 30; hint.alignment = TextAnchor.MiddleCenter; hint.fontStyle = FontStyle.Bold;
+            hint.font = GameFonts.Bold;
+            hint.fontSize = 38; hint.alignment = TextAnchor.MiddleCenter;
             hint.text = "Toca para continuar";
             hint.color = new Color(1f, 1f, 1f, 0f);
-            hintRt.gameObject.AddComponent<Shadow>().effectColor = Color.black;
+            var outline = hintRt.gameObject.AddComponent<Outline>();   // contorno: se lee encima del periódico
+            outline.effectColor = Color.black; outline.effectDistance = new Vector2(3f, -3f);
 
             var fadeRt = NewRect("Fundido", root.transform);
             fadeRt.anchorMin = Vector2.zero; fadeRt.anchorMax = Vector2.one; fadeRt.offsetMin = fadeRt.offsetMax = Vector2.zero;

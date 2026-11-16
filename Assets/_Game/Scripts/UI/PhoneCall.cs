@@ -3,10 +3,24 @@ using UnityEngine.UI;
 
 namespace Alfredo
 {
+    /// <summary>Una llamada grabada con sus subtítulos (inicio y fin de cada línea, en segundos del audio).</summary>
+    [System.Serializable]
+    public class PhoneCallTrack
+    {
+        public int night = 1;
+        public AudioClip clip;
+        public float[] starts;
+        public float[] ends;
+        public string[] lines;
+    }
+
     /// <summary>
-    /// Teléfono de la oficina (obj_telefono): en la noche 1 suena a los 2 s; al contestar se oye
-    /// el mensaje con subtítulos. Corrige el original, que se podía contestar desde 2000 px.
+    /// Teléfono de la oficina (obj_telefono): suena a los 2 s en las noches que tienen llamada grabada; al contestar
+    /// se oye el mensaje con subtítulos. Corrige el original, que se podía contestar desde 2000 px.
     /// La llamada es opcional: se puede colgar (botón de la llamada) o ignorar; deja de sonar sola.
+    /// Subtítulos sincronizados con el audio: se leen del tiempo real de reproducción (no de un reloj aparte),
+    /// así que no se adelantan ni se atrasan aunque el juego se pause o el teléfono vaya lento. Los tiempos salen de
+    /// un archivo .srt junto a cada grabación (Audio/Llamadas/llamada_nocheN.srt).
     /// </summary>
     public class PhoneCall : Interactable
     {
@@ -16,35 +30,26 @@ namespace Alfredo
         [SerializeField] float ringTimeout = 25f;
         [SerializeField] Text subtitleText;
         [SerializeField] GameObject subtitlePanel;
+        [SerializeField] PhoneCallTrack[] calls;
+        [Tooltip("Una línea sigue en pantalla hasta este tiempo después de su fin si la siguiente tarda en llegar")]
+        [SerializeField] float holdAfterEnd = 1.2f;
 
-        static readonly string[] Lines =
+        PhoneCallTrack track;
+        AudioSource voice;
+        float playedTime, lastSourceTime;
+
+        /// <summary>Línea que corresponde a ese segundo de la grabación (vacía en las pausas largas).</summary>
+        string LineAt(float t)
         {
-            "Hola? Hola? Oh, espero que se me escuche",
-            "Bien, tu primera noche, supongo que ya leíste el manual",
-            "y sabes las cosas básicas, pero los que ya trabajamos aquí",
-            "sabemos un par de cosas sobre las que... hay que tener cuidado,",
-            "nada muy peligroso pero es mejor saberlas, ¿sabes? Jejej",
-            "ehhh bueno, los animatrónicos tienen una inteligencia artificial",
-            "que hace que se muevan, es lo que hace que bailen y actúen en el día,",
-            "lo curioso es que también salen a estirar las piernas en la noche,",
-            "solo pasean por la pizzería pero... no hacen nada raro,",
-            "la mayoría de las veces jeje, bueno en cualquier caso",
-            "es mejor que no te les acerques, en ningún caso,",
-            "ni mientras caminan ni mientras bailan,",
-            "a veces son algo... impredecibles y debido a su programación",
-            "podrían confundirte con un endoesqueleto sin traje",
-            "y tratarán de meterte en uno con un poco de su 'fuerza de robot', jeje,",
-            "eso no será nada bueno así que solo mantente fuera de su alcance, ¿ok?",
-            "Ah, como podrás ver la pizzería es algo vieja",
-            "y hay cosas que dejan de funcionar de repente,",
-            "no querrás quedarte a oscuras con esas cosas rondando por ahí,",
-            "tienen muy mala visión pero en la noche tú tampoco verás mucho",
-            "así que lo mejor es que te encargues de cambiar los fusibles cuando eso ocurra",
-            "Yyyy creo que eso es todo, buena suerte,",
-            "te irá bien mientras sigas los consejos, adiós"
-        };
-        static readonly float[] Times = { 0, 5, 10, 15, 19, 24, 29, 33, 37, 41, 45, 49, 53, 57, 61, 65, 69, 73, 77, 81, 85, 89, 94 };
-        const float CallLength = 97f;
+            if (track == null || track.lines == null || track.starts == null) return "";
+            int line = -1;
+            for (int i = 0; i < track.starts.Length; i++) if (t >= track.starts[i]) line = i;
+            if (line < 0) return "";
+            float end = track.ends != null && line < track.ends.Length ? track.ends[line] : float.MaxValue;
+            bool nextComing = line + 1 < track.starts.Length;
+            if (t > end + holdAfterEnd || (!nextComing && t > end + holdAfterEnd)) return "";
+            return line < track.lines.Length ? track.lines[line] : "";
+        }
 
         enum State { Waiting, Ringing, Talking, Done }
         State state = State.Waiting;
@@ -54,8 +59,14 @@ namespace Alfredo
         void Start()
         {
             if (visual != null) basePos = visual.localPosition;
-            if (GameManager.Instance.Night.night != 1) state = State.Done;
+            int night = GameManager.Instance.Night.night;
+            if (calls != null) foreach (var c in calls) if (c != null && c.night == night && c.clip != null) { track = c; break; }
+            if (track == null) state = State.Done;
             subtitlePanel.SetActive(false);
+            voice = gameObject.AddComponent<AudioSource>();
+            voice.playOnAwake = false;
+            voice.loop = false;
+            voice.spatialBlend = 0f;
         }
 
         public override bool CanInteract(PlayerController player) => state == State.Ringing;
@@ -67,9 +78,14 @@ namespace Alfredo
         {
             if (state != State.Ringing) return;
             AudioManager.StopLoop(Sfx.PhoneRing);
-            AudioManager.PlayLoop(Sfx.PhoneVoice, false);
+            voice.clip = track.clip;
+            voice.volume = SaveSystem.SfxVolume;
+            voice.time = 0f;
+            voice.Play();
+            playedTime = 0f; lastSourceTime = 0f;
             state = State.Talking;
             timer = 0f;
+            subtitleText.text = "";
             subtitlePanel.SetActive(true);
             if (visual != null) visual.localPosition = basePos;
         }
@@ -84,7 +100,7 @@ namespace Alfredo
                 return;
             }
             if (state != State.Talking) return;
-            AudioManager.StopLoop(Sfx.PhoneVoice);
+            voice.Stop();
             Finish();
         }
 
@@ -131,13 +147,17 @@ namespace Alfredo
                     }
                     break;
                 case State.Talking:
-                    if (gm.State == GameState.Caught) { AudioManager.StopLoop(Sfx.PhoneVoice); Finish(); return; }
+                    if (gm.State == GameState.Caught) { voice.Stop(); Finish(); return; }
                     if (gm.IsPaused) return;
-                    timer += Time.deltaTime;
-                    int line = 0;
-                    while (line + 1 < Times.Length && timer >= Times[line + 1]) line++;
-                    subtitleText.text = Lines[line];
-                    if (timer >= CallLength) { AudioManager.StopLoop(Sfx.PhoneVoice); Finish(); }
+                    // Tiempo del audio que de verdad sonó (no un reloj aparte): los subtítulos van con la voz.
+                    if (voice.isPlaying)
+                    {
+                        float st = voice.time;
+                        if (st >= lastSourceTime) playedTime = st;
+                        lastSourceTime = st;
+                    }
+                    else if (!AudioListener.pause) { Finish(); return; }   // terminó la grabación
+                    subtitleText.text = LineAt(playedTime);
                     break;
             }
         }

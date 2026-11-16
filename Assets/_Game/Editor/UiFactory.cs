@@ -6,7 +6,7 @@ using UnityEngine.UI;
 
 namespace Alfredo.EditorTools
 {
-    /// <summary>Construcción de interfaz sobria: colores sólidos, solo texto, sin íconos.</summary>
+    /// <summary>Construcción de interfaz: piezas básicas con la tipografía del juego (la piel industrial está en UiSkin).</summary>
     public static class UiFactory
     {
         public static readonly Color Panel = new Color(0.07f, 0.07f, 0.08f, 1f);
@@ -15,8 +15,8 @@ namespace Alfredo.EditorTools
         public static readonly Color TextColor = new Color(0.92f, 0.9f, 0.86f, 1f);
         public static readonly Color MutedText = new Color(0.6f, 0.6f, 0.6f, 1f);
 
-        static Font font;
-        public static Font Font => font ??= Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        /// <summary>Tipografía única del juego (ver GameFonts).</summary>
+        public static Font Font => GameFonts.Regular;
 
         public static Canvas MakeCanvas(string name)
         {
@@ -77,6 +77,7 @@ namespace Alfredo.EditorTools
             t.alignment = align;
             t.color = color ?? TextColor;
             t.fontStyle = style;
+            GameFonts.Apply(t);
             t.raycastTarget = false;
             t.horizontalOverflow = HorizontalWrapMode.Wrap;
             t.verticalOverflow = VerticalWrapMode.Overflow;

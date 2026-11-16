@@ -54,7 +54,7 @@ namespace Alfredo
 
         void Start()
         {
-            font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            font = GameFonts.Regular;
             GameManager.Instance.StateChanged += OnState;
             OnState(GameManager.Instance.State);
         }
@@ -180,6 +180,7 @@ namespace Alfredo
             t.text = content;
             t.fontSize = fontSize;
             t.fontStyle = style;
+            GameFonts.Apply(t);
             t.color = color;
             t.alignment = align;
             t.raycastTarget = false;
@@ -667,7 +668,7 @@ namespace Alfredo
                 doorRoot.gameObject.SetActive(!monitor);
                 if (monitor)
                 {
-                    if (pressed || (c > 3f && c - dt <= 3f)) { cam = 1 - cam; ShowCam(); AudioManager.PlaySfx(Sfx.CameraOn); }
+                    if (pressed || (c > 3f && c - dt <= 3f)) { cam = 1 - cam; ShowCam(); AudioManager.PlaySfx(Sfx.CameraSwitch); }
                     glitch -= dt;
                     stat.uvRect = new Rect(Random.value, Random.value, 1f, 1f);
                     stat.color = new Color(1f, 1f, 1f, glitch > 0f ? 0.7f : 0.1f);

@@ -20,6 +20,8 @@ namespace Alfredo
         [SerializeField] Sprite plateClosed;
         [SerializeField] Sprite plateOpen;
         [SerializeField] float animSeconds = 0.35f;
+        [Tooltip("Tope invisible en el hueco: activo con la puerta cerrada (el jugador se queda al pie de la cortina)")]
+        [SerializeField] GameObject closedBlocker;
 
         float shown;
         float bumpTimer;
@@ -46,6 +48,7 @@ namespace Alfredo
             player = FindFirstObjectByType<PlayerController>();
             if (PowerSystem.Instance != null) PowerSystem.Instance.StateChanged += OnPower;
             ApplyVisuals(true);
+            if (closedBlocker != null) closedBlocker.SetActive(IsClosed);
         }
 
         void OnDestroy()
@@ -72,6 +75,7 @@ namespace Alfredo
             IsClosed = closed;
             if (insideWarp != null) insideWarp.gameObject.SetActive(!closed);
             if (outsideWarp != null) outsideWarp.gameObject.SetActive(!closed);
+            if (closedBlocker != null) closedBlocker.SetActive(closed);
             if (sound) AudioManager.PlaySfx(closed ? Sfx.DoorClose : Sfx.DoorOpen);
             ApplyVisuals(false);
             PowerSystem.Instance.SetDoorLoad(ClosedCount);

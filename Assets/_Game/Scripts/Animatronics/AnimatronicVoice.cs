@@ -76,12 +76,31 @@ namespace Alfredo
             stepSource.spatialBlend = 0f;
         }
 
-        void Start() => player = FindFirstObjectByType<PlayerController>();
+        void Start()
+        {
+            player = FindFirstObjectByType<PlayerController>();
+            // Pasos sincronizados con el dibujo: suenan en cada cuadro en que un pie toca el suelo.
+            if (brain != null && brain.Motor != null && brain.Motor.Animator != null) brain.Motor.Animator.StepAdvanced += OnFootfall;
+        }
+
+        void OnDestroy()
+        {
+            if (brain != null && brain.Motor != null && brain.Motor.Animator != null) brain.Motor.Animator.StepAdvanced -= OnFootfall;
+        }
+
+        void OnFootfall(int cycleStep)
+        {
+            if ((cycleStep & 1) == 0) return;          // impar = pierna adelantada: la pisada
+            footfallPending = true;
+        }
+
+        bool footfallPending;
 
         void Update()
         {
             var gm = GameManager.Instance;
-            if (gm == null || !gm.IsPlaying || clip == null || player == null || !brain.IsAwake) { wasChasing = false; return; }
+            if (gm == null || !gm.IsPlaying || player == null || !brain.IsAwake) { wasChasing = false; return; }
+            if (brain is FaustoBrain f && f.InVent) { wasChasing = false; return; }   // dentro del ducto: lo anuncian las rejillas
             huntTimer -= Time.deltaTime;
             bool chasing = brain.IsChasing;
             if (chasing && !wasChasing && huntClip != null && huntTimer <= 0f)
@@ -97,6 +116,7 @@ namespace Alfredo
             }
             wasChasing = chasing;
             Steps();
+            if (clip == null) return;   // sin sonido propio de movimiento: solo pasos (y rugido si lo tiene)
             timer -= Time.deltaTime;
             if (timer > 0f) return;
             bool moving = brain.Motor.IsMoving;
@@ -110,7 +130,8 @@ namespace Alfredo
         }
 
         /// <summary>
-        /// Una pisada cada 'stepStride' unidades recorridas: al correr suenan más seguidas. El volumen crece de forma
+        /// Una pisada en cada cuadro en que el pie toca el suelo (el sonido va con el dibujo: en caza la cadencia sube y
+        /// suenan más seguidas). Sin cuadros de caminata, una cada 'stepStride' unidades. El volumen crece de forma
         /// gradual cuanto más cerca está (por el recorrido real, también desde la sala vecina) y se panea a su lado.
         /// </summary>
         void Steps()
@@ -118,10 +139,16 @@ namespace Alfredo
             Vector2 p = brain.Motor.Position;
             float moved = Vector2.Distance(p, lastPos);
             lastPos = p;
+            bool synced = brain.Motor.Animator != null;
+            bool fall = footfallPending; footfallPending = false;
             if (steps == null || steps.Length == 0 || moved > 3f || !brain.Motor.IsMoving) return;   // >3: cruzó una puerta
-            stepAcc += moved;
-            if (stepAcc < stepStride) return;
-            stepAcc = 0f;
+            if (synced) { if (!fall) return; }
+            else
+            {
+                stepAcc += moved;
+                if (stepAcc < stepStride) return;
+                stepAcc = 0f;
+            }
             float d = PathDistance(player.Position, p);
             float k = SoundFalloff.Volume(d, stepHearRange, 0f);   // progresivo: suave lejos, fuerte cerca
             if (k <= 0f) return;

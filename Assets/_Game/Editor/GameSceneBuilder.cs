@@ -17,6 +17,9 @@ namespace Alfredo.EditorTools
         // Escalas de los personajes. El jugador (sprite de 52 px) mide unos 215 px del mapa y los animatrónicos
         // (sprites de 47-48 px) unos 230 px: siempre algo más grandes que él, en proporción con los muebles.
         const float PlayerScale = 4.3f;
+        // Área mínima (unidades²) de un bloque de colisión para proyectar sombra de la linterna.
+        const float WallShadowMinArea = 4f;
+        const float ObstacleShadowMinArea = 9f;
         const float AnimatronicScale = 4.9f;
         const float ShadowScale = 7.6f;
         const float PlayerFootWidth = 1.8f, PlayerFootHeight = 0.9f;
@@ -40,6 +43,9 @@ namespace Alfredo.EditorTools
             cam.backgroundColor = Color.black;
             camGo.transform.position = new Vector3(0, 0, -10);
             var zoneCam = camGo.AddComponent<ZoneCamera>();
+            // Postprocesado: viñeta y corrección de color siempre; visión nocturna solo en el monitor sin luz.
+            cam.GetUniversalAdditionalCameraData().renderPostProcessing = true;
+            PostFxBuilder.Build(out var nightVisionVolume);
 
             var globalLight = NewLight("Luz global", null, Light2D.LightType.Global, 0.75f, Color.white);
 
@@ -61,6 +67,8 @@ namespace Alfredo.EditorTools
             // La Despensa está debajo de la Cocina en el mapa: la cuadrícula llega hasta y = 8384 px.
             BuilderUtil.SetValue(nav, "heightCells", p => p.intValue = 262);
             BuilderUtil.SetRef(lighting, "globalLight", globalLight);
+            BuilderUtil.SetRef(lighting, "zoneCamera", zoneCam);
+            BuilderUtil.SetRef(lighting, "nightVisionVolume", nightVisionVolume);
             AudioBuilder.Configure(audio);
 
             // ---------- Mapa ----------
@@ -129,16 +137,27 @@ namespace Alfredo.EditorTools
                 down = BuilderUtil.Frames("sp_player_correr_frente_sinlinterna"), up = BuilderUtil.Frames("sp_player_correr_atras_sinlinterna"),
                 right = BuilderUtil.Frames("sp_player_correr_derecha_sinlinterna"), left = BuilderUtil.Frames("sp_player_correr_izquierda_sinlinterna")
             });
-            BuilderUtil.SetDirectional(player, "lightSprites", BuilderUtil.Directional("sp_player"));
-            BuilderUtil.SetDirectional(player, "lightRunSprites", new DirectionalSprites
+            // Respiración en reposo (2 cuadros por dirección, generados a partir del cuadro parado).
+            BuilderUtil.SetDirectional(player, "idleSprites", new DirectionalSprites
             {
-                down = BuilderUtil.Frames("sp_player_correr_frente"), up = BuilderUtil.Frames("sp_player_correr_atras"),
-                right = BuilderUtil.Frames("sp_player_correr_derecha"), left = BuilderUtil.Frames("sp_player_correr_izquierda")
+                down = BuilderUtil.Frames("sp_player_reposo_frente"), up = BuilderUtil.Frames("sp_player_reposo_atras"),
+                right = BuilderUtil.Frames("sp_player_reposo_derecha"), left = BuilderUtil.Frames("sp_player_reposo_izquierda")
             });
             psr.sprite = BuilderUtil.First("sp_player_caminar_frente_sinlinterna");
             var pmotion = playerVisual.AddComponent<SpriteMotion>();
+            // Sin girar ni estrechar el dibujo (pixel art nítido); la linterna en la mano ya marca la dirección real.
+            BuilderUtil.SetValue(pmotion, "leanDegrees", p => p.floatValue = 0f);
+            BuilderUtil.SetValue(pmotion, "turnSquash", p => p.floatValue = 0f);
             BuilderUtil.SetRef(player, "motion", pmotion);
-            BuilderUtil.SetRefs(player, "hideFrames", BuilderUtil.Frames("sp_player_esconderse"));
+            BuilderUtil.SetRefs(player, "hideFrames", BuilderUtil.Frames("sp_player_esconderse_sinlinterna"));
+            // Linterna en la mano: objeto aparte que gira 360° y se coloca en el puño de cada cuadro.
+            var heldGo = BuilderUtil.Child("Linterna en la mano", playerVisual.transform);
+            var heldSr = BuilderUtil.AddSprite(heldGo, BuilderUtil.First("sp_linterna_mano"));
+            var held = playerVisual.AddComponent<HeldFlashlight>();
+            BuilderUtil.SetRef(held, "body", psr);
+            BuilderUtil.SetRef(held, "held", heldSr);
+            BuilderUtil.SetRefs(held, "angles", BuilderUtil.Frames("sp_linterna_mano"));
+            LoadHandTable(held);
             var interactor = playerGo.AddComponent<PlayerInteractor>();
             var spawn = new GameObject("Inicio del jugador").transform;
             spawn.position = playerGo.transform.position;
@@ -148,24 +167,29 @@ namespace Alfredo.EditorTools
             BuilderUtil.SetRef(player, "flashlight", flashlight);
             var beam = NewLight("Haz", flashGo.transform, Light2D.LightType.Point, 1.1f, new Color(1f, 0.93f, 0.78f));
             // Haz más largo y ancho; Flashlight.Illuminates usa estos mismos valores (lo que ves es lo que alumbra a Rufus).
-            beam.pointLightOuterRadius = 38f;
+            // Alcance visual 29 y apertura 66° (antes 38 y 52°). Flashlight.detectionRange/detectionAngle conservan
+            // 38 y 52° para que la detección de Rufus no cambie.
+            beam.pointLightOuterRadius = 34f;
             beam.pointLightInnerRadius = 6f;
-            beam.pointLightOuterAngle = 52f;
-            beam.pointLightInnerAngle = 28f;
+            beam.pointLightOuterAngle = 84f;
+            beam.pointLightInnerAngle = 46f;
             beam.falloffIntensity = 0.55f;
             // Centro del haz más intenso (como una linterna real: punto caliente en el medio y bordes suaves).
             var core = NewLight("Centro del haz", flashGo.transform, Light2D.LightType.Point, 1f, new Color(1f, 0.97f, 0.88f));
-            core.pointLightOuterRadius = 32f;
-            core.pointLightInnerRadius = 3f;
-            core.pointLightOuterAngle = 24f;
-            core.pointLightInnerAngle = 8f;
+            core.pointLightOuterRadius = 28f;
+            core.pointLightInnerRadius = 2f;
+            core.pointLightOuterAngle = 36f;
+            core.pointLightInnerAngle = 12f;
             core.falloffIntensity = 0.7f;
             // Rebote suave de la luz alrededor del jugador.
             var halo = NewLight("Halo", flashGo.transform, Light2D.LightType.Point, 0.6f, new Color(1f, 0.93f, 0.8f));
-            halo.pointLightOuterRadius = 6f;
+            halo.pointLightOuterRadius = 9f;
             halo.pointLightInnerRadius = 0.5f;
             halo.falloffIntensity = 0.8f;
+            // Solo la linterna proyecta sombras (paredes y muebles grandes); las luces de sala no, por rendimiento.
+            foreach (var fl in new[] { beam, core, halo }) { fl.shadowsEnabled = true; fl.shadowIntensity = 0.9f; }
             BuilderUtil.SetRef(flashlight, "core", core);
+            BuilderUtil.SetRef(flashlight, "held", held);
             BuilderUtil.SetRef(flashlight, "player", player);
             BuilderUtil.SetValue(flashlight, "lightHeight", p => p.floatValue = 1.1f * PlayerScale / 3.6f);
             BuilderUtil.SetValue(flashlight, "spritePixel", p => p.floatValue = PlayerScale / 32f);
@@ -198,6 +222,9 @@ namespace Alfredo.EditorTools
                         var c = go.AddComponent<BoxCollider2D>();
                         c.size = new Vector2(Mathf.Abs(it.sx), Mathf.Abs(it.sy));
                         c.offset = new Vector2(it.sx * 0.5f, -it.sy * 0.5f);
+                        // Sombras de la linterna: paredes y muebles grandes. Los objetos pequeños no proyectan.
+                        float boxArea = Mathf.Abs(it.sx * it.sy);
+                        if (boxArea >= (wall ? WallShadowMinArea : ObstacleShadowMinArea)) go.AddComponent<ShadowCaster2D>();
                         break;
                     }
                     case "obj_warp":
@@ -232,14 +259,18 @@ namespace Alfredo.EditorTools
                     {
                         var go = BuilderUtil.Child("Ventilacion", vents);
                         go.transform.position = at;
-                        var sr = BuilderUtil.AddSprite(go, BuilderUtil.First("sp_ventilation"));
+                        // La rejilla va en un hijo: puede temblar (Fausto viene por el ducto) sin mover la salida.
+                        var grille = BuilderUtil.Child("Rejilla", go.transform);
+                        var sr = BuilderUtil.AddSprite(grille, BuilderUtil.First("sp_ventilation"));
                         sr.sortingOrder = -20000;
+                        var rattle = go.AddComponent<VentRattle>();
+                        BuilderUtil.SetRef(rattle, "grille", grille.transform);
                         var h = go.AddComponent<HidingSpot>();
                         string zoneName = ZoneName(zoneList, at);
                         BuilderUtil.SetValue(h, "isVent", p => p.boolValue = true);
                         BuilderUtil.SetValue(h, "displayName", p => p.stringValue = zoneName);
                         BuilderUtil.SetValue(h, "airSeconds", p => p.floatValue = 5f); // 4 s del original + 1 s extra
-                        BuilderUtil.SetValue(h, "cooldownSeconds", p => p.floatValue = 9.3f);
+                        BuilderUtil.SetValue(h, "cooldownSeconds", p => p.floatValue = 8f);
                         BuilderUtil.SetValue(h, "enterHoldSeconds", p => p.floatValue = 1f);
                         BuilderUtil.SetValue(h, "exitOffset", p => p.vector2Value = new Vector2(0f, -150f / 32f));
                         BuilderUtil.SetValue(h, "radius", p => p.floatValue = 4.5f);
@@ -252,9 +283,13 @@ namespace Alfredo.EditorTools
                         var body = BuilderUtil.Child("Panel", go.transform, new Vector3(0f, -100f / 32f, 0f));
                         BuilderUtil.AddSprite(body, BuilderUtil.First("sp_panel")).sortingOrder = -20000;
                         var slots = new Object[PowerSystem.FuseCount];
+                        // Centro de cada ranura del dibujo del panel (sp_panel, 200x200), medido en píxeles desde su
+                        // centro: las ranuras no están repartidas de forma simétrica.
+                        float[] slotX = { -52.5f, -15.5f, 21.5f, 58f };
                         for (int i = 0; i < slots.Length; i++)
                         {
-                            var f = BuilderUtil.Child("Fusible " + (i + 1), go.transform, new Vector3((-60f + i * 40f) / 32f, 0f, 0f));
+                            float sx = i < slotX.Length ? slotX[i] : -60f + i * 40f;
+                            var f = BuilderUtil.Child("Fusible " + (i + 1), go.transform, new Vector3(sx / 32f, -1f / 32f, 0f));
                             var fsr = BuilderUtil.AddSprite(f, BuilderUtil.First("sp_fusible_1"));
                             fsr.sortingOrder = -19990;
                             f.transform.localScale = new Vector3(0.8f, 0.8f, 1f);
@@ -319,9 +354,9 @@ namespace Alfredo.EditorTools
                         go.transform.position = at;
                         arcadeMachine = go.AddComponent<ArcadeMachine>();
                         BuilderUtil.SetValue(arcadeMachine, "radius", p => p.floatValue = 4.5f);
-                        var glow = NewLight("Pantalla encendida", go.transform, Light2D.LightType.Point, 0.9f, new Color(0.55f, 0.75f, 1f));
+                        var glow = NewLight("Pantalla encendida", go.transform, Light2D.LightType.Point, 1.3f, new Color(0.55f, 0.75f, 1f));
                         glow.transform.localPosition = new Vector3(0f, 2.2f, 0f);
-                        glow.pointLightOuterRadius = 4f;
+                        glow.pointLightOuterRadius = 7f;
                         glow.pointLightInnerRadius = 0.4f;
                         BuilderUtil.SetRef(arcadeMachine, "screenGlow", glow.transform);
                         break;
@@ -354,7 +389,15 @@ namespace Alfredo.EditorTools
                     }
                 }
             }
+            var screenLights = new List<Light2D>();
+            RoomLightsBuilder.Build(lights, map, poweredLights, screenLights);
+            OfficeDeskBuilder.Build(props, map, screenLights);
+            ArcadeSoundsBuilder.Build(props, map);
+            MaintenanceEmergencyBuilder.Build(lights, map);
             BuilderUtil.SetRefs(lighting, "poweredLights", poweredLights.ToArray());
+
+            // ---------- Puerta de la noche 5: Cuarto secreto (arriba) <-> Sala clausurada (abajo) ----------
+            var doorPatch = BuildNightFiveDoor(mapRoot, warpByGm);
 
             // ---------- Puertas de la oficina (cortina + placa) ----------
             var doorsRoot = BuilderUtil.Child("Puertas", mapRoot).transform;
@@ -387,6 +430,28 @@ namespace Alfredo.EditorTools
             var rufus = Animatronic<RufusBrain>(map, "obj_foxy", "Rufus", AnimatronicId.Rufus, "sp_foxy", "", animRoot, sightMask, 1100f, 70f, "mov_rufus.wav");
             BuilderUtil.SetRef(rufus, "flashlight", flashlight);
             brains.Add(rufus);
+            // Fausto: guarida en la Sala clausurada; solo se activa desde la noche 5, a la 1:00 AM (NightConfig).
+            // Vista de 240° (los demás 140°): su único punto ciego es justo detrás de él.
+            var fausto = Animatronic<FaustoBrain>(map, "obj_fausto", "Fausto", AnimatronicId.Fausto, "sp_springbonnie", "", animRoot, sightMask, 1100f, 120f, "mov_fausto.wav");
+            BuilderUtil.SetValue(fausto, "trackSeconds", p => p.floatValue = 7f);   // conciencia: sigue tu rastro real mucho más que los demás
+            BuilderUtil.SetRef(fausto, "ductLoopClip", Audio("fausto_ducto_loop"));
+            // Andar a tirones y tics más seguidos: se mueve distinto a los demás.
+            var faustoMotor = fausto.GetComponent<AnimatronicMotor>();
+            BuilderUtil.SetValue(faustoMotor, "jerkyGait", p => p.boolValue = true);
+            BuilderUtil.SetValue(faustoMotor, "twitchEvery", p => p.vector2Value = new Vector2(1f, 2.6f));
+            BuilderUtil.SetRef(fausto, "ventEnterClip", Audio("fausto_ventila_entrar"));
+            BuilderUtil.SetRef(fausto, "ventExitClip", Audio("fausto_ventila_salir"));
+            BuilderUtil.SetRef(fausto, "ventWarnClip", Audio("fausto_ventila_aviso"));
+            // Presencia: algo más grande que los demás, con brillo frío en los ojos y una sombra más ancha.
+            var faustoVisual = fausto.transform.Find("Visual");
+            if (faustoVisual != null)
+            {
+                faustoVisual.localScale = new Vector3(AnimatronicScale * 1.12f, AnimatronicScale * 1.12f, 1f);
+                var fm = faustoVisual.GetComponent<SpriteMotion>();
+                if (fm != null) BuilderUtil.SetValue(fm, "shadowWidth", p => p.floatValue = 2.3f);
+                // La luz de los ojos de Fausto ahora la crea EyeGlow, igual que en los demás: sigue los ojos de cada cuadro.
+            }
+            brains.Add(fausto);
             BuilderUtil.SetRefs(director, "animatronics", brains.ToArray());
 
             // ---------- Shadow Alfredo (cuarto secreto, nunca se mueve) ----------
@@ -434,6 +499,7 @@ namespace Alfredo.EditorTools
             BuilderUtil.SetRef(advisor, "player", player);
             BuilderUtil.SetRef(advisor, "flashlight", flashlight);
             BuilderUtil.SetRef(advisor, "director", director);
+            WirePhoneCalls(phone);
             BuilderUtil.SetRef(phone, "subtitleText", ui.subtitleText);
             BuilderUtil.SetRef(phone, "subtitlePanel", ui.subtitlePanel);
             GameUiBuilder.WirePhone(ui, phone);
@@ -450,8 +516,13 @@ namespace Alfredo.EditorTools
             BuilderUtil.SetRef(gm, "power", power);
             BuilderUtil.SetRef(gm, "fuseSpawner", spawner);
             BuilderUtil.SetRef(gm, "screens", ui.screens);
+            BuilderUtil.SetRef(gm, "paycheck", ui.paycheck);
             BuilderUtil.SetRef(gm, "zoneCamera", zoneCam);
             BuilderUtil.SetRef(gm, "playerSpawn", spawn);
+            BuilderUtil.SetRef(gm, "night5Cinematic", BuildNight5Cinematic(cam, zoneCam, lighting, globalLight, doorPatch, fausto, player));
+            // Sonido del susto en capas: golpe grave + chillido mecánico (generados en Audio/).
+            BuilderUtil.SetRef(gm, "impactClip", Audio("susto_golpe"));
+            BuilderUtil.SetRef(gm, "screechClip", Audio("susto_chirrido"));
             BuilderUtil.SetRef(zoneCam, "player", player);
             BuilderUtil.SetRef(debugTools, "clock", clock);
             BuilderUtil.SetRef(debugTools, "director", director);
@@ -466,6 +537,8 @@ namespace Alfredo.EditorTools
         // Hueco de la puerta en el fondo de la oficina (px del mapa): parte alta y alto de la cortina.
         const float ShutterTopGm = 144.7f;
         const float ShutterHeightGm = 380f;
+        // Umbral de la puerta en el dibujo (pie de la cortina, y en px del mapa).
+        const float DoorThresholdGm = ShutterTopGm + ShutterHeightGm;
         // Centro (y) de la placa en la pared: alineada con la caja de interruptor dibujada en el fondo.
         const float PlateCenterGm = 324f;
 
@@ -492,6 +565,23 @@ namespace Alfredo.EditorTools
             BuilderUtil.SetValue(door, "doorName", p => p.stringValue = name);
             warpByGm.TryGetValue(insideGm, out var inside);
             warpByGm.TryGetValue(outsideGm, out var outside);
+            if (inside != null)
+            {
+                // Se cruza al pisar el umbral (la franja amarilla al pie de la cortina), no tras meterse en el marco.
+                var a = inside.area;
+                a.yMin = Mathf.Min(a.yMin, -(DoorThresholdGm + 16f) / 32f);
+                inside.area = a;
+                // Cerrada: un tope invisible en el hueco deja al jugador al pie de la puerta (antes subía dentro del
+                // marco hasta la pared). Capa Default: no lo ven la cuadrícula de rutas ni la vista de los animatrónicos.
+                var stop = BuilderUtil.Child("Tope (puerta cerrada)", root.transform);
+                stop.transform.position = new Vector3(a.xMin, -insideGm.y / 32f, 0f);
+                var bc = stop.AddComponent<BoxCollider2D>();
+                float h = (DoorThresholdGm - 4f - insideGm.y) / 32f;
+                bc.size = new Vector2(a.width, h);
+                bc.offset = new Vector2(a.width * 0.5f, -h * 0.5f);
+                stop.SetActive(false);
+                BuilderUtil.SetRef(door, "closedBlocker", stop);
+            }
             if (inside == null || outside == null) Debug.LogError("[Alfredo] No se encontraron los pasos de " + name);
             BuilderUtil.SetRef(door, "insideWarp", inside);
             BuilderUtil.SetRef(door, "outsideWarp", outside);
@@ -525,6 +615,8 @@ namespace Alfredo.EditorTools
         /// </summary>
         static AudioClip FindScream(string who)
         {
+            // Fausto: su propio grito si existe (susto_fausto.*); si no, el chillido común del juego (Sfx.Jumpscare).
+            if (who == "fausto") return Audio("susto_fausto");
             string gm = who == "alfredo" ? "freddy" : who == "matilda" ? "chica" : who == "bongo" ? "bonnie" : "foxy";
             foreach (var guid in AssetDatabase.FindAssets("t:AudioClip", new[] { "Assets/_Game/Audio" }))
             {
@@ -533,6 +625,265 @@ namespace Alfredo.EditorTools
                     return AssetDatabase.LoadAssetAtPath<AudioClip>(path);
             }
             return AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/_Game/Audio/susto_" + who + ".wav");
+        }
+
+        /// <summary>Audio de Assets/_Game/Audio por nombre, sin importar la extensión (.wav, .ogg o .mp3). Null si no existe.</summary>
+        static AudioClip Audio(string stem)
+        {
+            foreach (var ext in new[] { ".wav", ".ogg", ".mp3" })
+            {
+                var c = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/_Game/Audio/" + stem + ext);
+                if (c != null) return c;
+            }
+            return null;
+        }
+
+        // Puerta de arriba del Cuarto secreto (px del mapa): pasos en map.json y hueco del dibujo de la puerta.
+        static readonly Vector2 SecretTopWarpGm = new Vector2(4263f, 5265f);
+        static readonly Vector2 ClosedRoomBottomWarpGm = new Vector2(4252f, 8224f);
+        static readonly Vector2 OpenDoorPatchGm = new Vector2(2976f + 1316f, 5056f + 72f);
+
+        /// <summary>
+        /// Noche 5 en adelante: la puerta tapiada (tablas en X, pintadas en el fondo) se ve abierta y funciona el par de
+        /// pasos Cuarto secreto ↔ Sala clausurada. Antes de la noche 5 todo esto queda apagado (NightGate).
+        /// </summary>
+        static GameObject BuildNightFiveDoor(Transform mapRoot, Dictionary<Vector2, Warp> warpByGm)
+        {
+            var root = BuilderUtil.Child("Puerta noche 5 (Cuarto secreto - Sala clausurada)", mapRoot);
+            var gated = new List<Object>();
+
+            var patch = BuilderUtil.Child("Puerta abierta (tapa las tablas)", root.transform);
+            patch.transform.position = Gm(OpenDoorPatchGm.x, OpenDoorPatchGm.y);
+            var psr = BuilderUtil.AddSprite(patch, BuilderUtil.First("sp_puerta_abierta_secreto"));
+            psr.sortingOrder = -29990;   // encima del fondo de la sala, debajo de muebles y personajes
+            gated.Add(patch);
+
+            foreach (var gmPos in new[] { SecretTopWarpGm, ClosedRoomBottomWarpGm })
+            {
+                if (warpByGm.TryGetValue(gmPos, out var w)) gated.Add(w.gameObject);
+                else Debug.LogError($"[Alfredo] Falta el paso de la noche 5 en {gmPos} (map.json)");
+            }
+            foreach (var o in gated) ((GameObject)o).SetActive(false);
+
+            // Antes de la noche 5 la puerta está tapiada: un sólido en el hueco deja al jugador al pie de la puerta
+            // (sobre la rampa), sin poder pararse encima de las tablas. Desde la noche 5 se quita y se puede cruzar.
+            var blocker = BuilderUtil.Child("Tapiada (solido hasta la noche 5)", root.transform);
+            blocker.transform.position = Gm(4233f, 5264f);
+            blocker.layer = BuilderUtil.WallsLayer;
+            blocker.isStatic = true;
+            var bc = blocker.AddComponent<BoxCollider2D>();
+            float bw = (4567f - 4233f) / 32f, bh = (5448f - 5264f) / 32f;
+            bc.size = new Vector2(bw, bh);
+            bc.offset = new Vector2(bw * 0.5f, -bh * 0.5f);
+
+            var gate = root.AddComponent<NightGate>();
+            BuilderUtil.SetValue(gate, "fromNight", p => p.intValue = 5);
+            BuilderUtil.SetRefs(gate, "enableFromNight", gated.ToArray());
+            BuilderUtil.SetRefs(gate, "disableFromNight", new Object[] { blocker });
+            return patch;
+        }
+
+        /// <summary>
+        /// Corto de la noche 5 (vista cenital del juego): linterna del guardia (haz + halo), lámpara del techo de la
+        /// Sala clausurada, los cuadros del guardia con la linterna en la mano y los sonidos.
+        /// </summary>
+        static Night5Cinematic BuildNight5Cinematic(Camera cam, ZoneCamera zoneCam, LightingController lighting, Light2D globalLight, GameObject doorPatch, FaustoBrain fausto, PlayerController player)
+        {
+            var root = new GameObject("Corto noche 5");
+            var cine = root.AddComponent<Night5Cinematic>();
+            // Linterna del guardia: copia exacta de la del juego (haz, centro y halo bajo un mismo padre,
+            // que el corto coloca en la mano y gira hacia donde mira).
+            var flashRoot = BuilderUtil.Child("Linterna (corto)", root.transform);
+            var flash = NewLight("Haz", flashRoot.transform, Light2D.LightType.Point, 2.3f, new Color(1f, 0.93f, 0.78f));
+            flash.pointLightOuterRadius = 38f; flash.pointLightInnerRadius = 6f;
+            flash.pointLightOuterAngle = 52f; flash.pointLightInnerAngle = 28f;
+            flash.falloffIntensity = 0.55f;
+            flash.enabled = false;
+            var core = NewLight("Centro del haz", flashRoot.transform, Light2D.LightType.Point, 1.6f, new Color(1f, 0.97f, 0.88f));
+            core.pointLightOuterRadius = 32f; core.pointLightInnerRadius = 3f;
+            core.pointLightOuterAngle = 24f; core.pointLightInnerAngle = 8f;
+            core.falloffIntensity = 0.7f;
+            core.enabled = false;
+            var halo = NewLight("Halo", flashRoot.transform, Light2D.LightType.Point, 0.45f, new Color(1f, 0.93f, 0.8f));
+            halo.pointLightOuterRadius = 6f; halo.pointLightInnerRadius = 0.5f; halo.falloffIntensity = 0.8f;
+            halo.enabled = false;
+            // Luz tenue y lateral sobre Fausto, al fondo de la sala (el corto la coloca).
+            var lamp = NewLight("Lampara (corto)", root.transform, Light2D.LightType.Point, 0.85f, new Color(0.8f, 0.95f, 0.85f));
+            lamp.transform.position = Gm(4384f, 7690f);
+            lamp.pointLightOuterRadius = 17f; lamp.pointLightInnerRadius = 3f; lamp.falloffIntensity = 0.7f;
+            lamp.enabled = false;
+            BuilderUtil.SetRef(cine, "cam", cam);
+            BuilderUtil.SetRef(cine, "zoneCamera", zoneCam);
+            BuilderUtil.SetRef(cine, "lighting", lighting);
+            BuilderUtil.SetRef(cine, "globalLight", globalLight);
+            BuilderUtil.SetRef(cine, "flashlight", flash);
+            BuilderUtil.SetRef(cine, "core", core);
+            BuilderUtil.SetRef(cine, "halo", halo);
+            BuilderUtil.SetRef(cine, "lamp", lamp);
+            BuilderUtil.SetRef(cine, "doorPatch", doorPatch);
+            BuilderUtil.SetRef(cine, "fausto", fausto != null ? fausto.transform : null);
+            BuilderUtil.SetRef(cine, "player", player);
+            // Cuerpo sin la linterna dibujada: la lleva en la mano igual que el jugador (HeldFlashlight).
+            BuilderUtil.SetDirectional(cine, "guardSprites", BuilderUtil.Directional("sp_player", "_sinlinterna"));
+            BuilderUtil.SetDirectional(cine, "guardRunSprites", new DirectionalSprites
+            {
+                down = BuilderUtil.Frames("sp_player_correr_frente_sinlinterna"), up = BuilderUtil.Frames("sp_player_correr_atras_sinlinterna"),
+                right = BuilderUtil.Frames("sp_player_correr_derecha_sinlinterna"), left = BuilderUtil.Frames("sp_player_correr_izquierda_sinlinterna")
+            });
+            BuilderUtil.SetRef(cine, "faustoSprite", BuilderUtil.First("sp_springbonnie_caminar_frente"));
+            BuilderUtil.SetRef(cine, "faustoEyesSprite", BuilderUtil.First("sp_fausto_ojos"));
+            BuilderUtil.SetValue(cine, "guardScale", p => p.floatValue = PlayerScale);
+            BuilderUtil.SetRef(cine, "ambience", Audio("cine_ambiente"));
+            BuilderUtil.SetRef(cine, "boards", Audio("cine_tablas"));
+            BuilderUtil.SetRef(cine, "presence", Audio("cine_presencia"));
+            BuilderUtil.SetRef(cine, "eyesSting", Audio("cine_ojos"));
+            BuilderUtil.SetRef(cine, "scream", Audio("cine_grito"));
+            BuilderUtil.SetRef(cine, "panting", Audio("cine_jadeo"));
+            BuilderUtil.SetRef(cine, "reveal", Audio("cine_revelacion"));
+            // Voz del guardia (cine_guardia_1..N) con sus subtítulos (una línea por clip en cine_guardia.txt).
+            var guardTextPath = "Assets/_Game/Audio/cine_guardia.txt";
+            if (File.Exists(guardTextPath))
+            {
+                var lines = new List<string>();
+                foreach (var l in File.ReadAllLines(guardTextPath)) if (!string.IsNullOrWhiteSpace(l)) lines.Add(l.Trim());
+                var clips = new Object[lines.Count];
+                for (int i = 0; i < lines.Count; i++) clips[i] = Audio("cine_guardia_" + (i + 1));
+                BuilderUtil.SetRefs(cine, "guardLines", clips);
+                BuilderUtil.SetValue(cine, "guardTexts", p => { p.arraySize = lines.Count; for (int i = 0; i < lines.Count; i++) p.GetArrayElementAtIndex(i).stringValue = lines[i]; });
+            }
+            return cine;
+        }
+
+        /// <summary>
+        /// Llamadas grabadas por noche: Audio/Llamadas/llamada_nocheN.(wav|mp3|ogg) con sus subtítulos en
+        /// llamada_nocheN.srt (formato SRT estándar: número, "00:00:01,200 --> 00:00:04,000", texto, línea en blanco).
+        /// La noche 1 usa la grabación de siempre (snd_phone_guy_hello) si no hay otra en Llamadas/.
+        /// Sin .srt pero con .txt (una línea por renglón), reparte las líneas a lo largo del audio según su largo.
+        /// </summary>
+        static void WirePhoneCalls(PhoneCall phone)
+        {
+            if (phone == null) return;
+            var so = new SerializedObject(phone);
+            var list = so.FindProperty("calls");
+            list.arraySize = 0;
+            for (int night = 1; night <= 5; night++)
+            {
+                string stem = "Llamadas/llamada_noche" + night;
+                var clip = Audio(stem) ?? (night == 1 ? Audio("snd_phone_guy_hello") : null);
+                if (clip == null) continue;
+                var starts = new List<float>(); var ends = new List<float>(); var lines = new List<string>();
+                string srt = "Assets/_Game/Audio/" + stem + ".srt", txt = "Assets/_Game/Audio/" + stem + ".txt";
+                if (File.Exists(srt)) ParseSrt(File.ReadAllText(srt), starts, ends, lines);
+                else if (File.Exists(txt))
+                {
+                    foreach (var l in File.ReadAllLines(txt)) if (!string.IsNullOrWhiteSpace(l)) lines.Add(l.Trim());
+                    int total = 0; foreach (var l in lines) total += l.Length;
+                    float t = 0f, len = clip.length;
+                    foreach (var l in lines) { starts.Add(t); t += len * l.Length / Mathf.Max(1, total); ends.Add(t); }
+                    Debug.LogWarning($"[Alfredo] {stem}: sin .srt, subtítulos repartidos a ojo (usa Herramientas/sincronizar_llamada.py)");
+                }
+                else Debug.LogWarning($"[Alfredo] {stem}: sin subtítulos (.srt)");
+                int i = list.arraySize;
+                list.arraySize++;
+                var e = list.GetArrayElementAtIndex(i);
+                e.FindPropertyRelative("night").intValue = night;
+                e.FindPropertyRelative("clip").objectReferenceValue = clip;
+                void Fill(string name, int n, System.Action<SerializedProperty, int> set)
+                {
+                    var arr = e.FindPropertyRelative(name); arr.arraySize = n;
+                    for (int k = 0; k < n; k++) set(arr.GetArrayElementAtIndex(k), k);
+                }
+                Fill("starts", starts.Count, (pp, k) => pp.floatValue = starts[k]);
+                Fill("ends", ends.Count, (pp, k) => pp.floatValue = ends[k]);
+                Fill("lines", lines.Count, (pp, k) => pp.stringValue = lines[k]);
+                Debug.Log($"[Alfredo] Llamada noche {night}: {clip.name}, {lines.Count} subtítulos");
+            }
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        static void ParseSrt(string text, List<float> starts, List<float> ends, List<string> lines)
+        {
+            var blocks = text.Replace("\r", "").Split(new[] { "\n\n" }, System.StringSplitOptions.RemoveEmptyEntries);
+            foreach (var block in blocks)
+            {
+                var rows = block.Trim().Split('\n');
+                int timeRow = System.Array.FindIndex(rows, r => r.Contains("-->"));
+                if (timeRow < 0 || timeRow + 1 >= rows.Length) continue;
+                var parts = rows[timeRow].Split(new[] { "-->" }, System.StringSplitOptions.None);
+                starts.Add(SrtTime(parts[0])); ends.Add(SrtTime(parts[1]));
+                lines.Add(string.Join(" ", rows, timeRow + 1, rows.Length - timeRow - 1).Trim());
+            }
+        }
+
+        static float SrtTime(string s)
+        {
+            s = s.Trim().Replace(',', '.');
+            var p = s.Split(':');
+            float sec = float.Parse(p[p.Length - 1], System.Globalization.CultureInfo.InvariantCulture);
+            if (p.Length >= 2) sec += int.Parse(p[p.Length - 2]) * 60;
+            if (p.Length >= 3) sec += int.Parse(p[p.Length - 3]) * 3600;
+            return sec;
+        }
+
+        /// <summary>Puño del guardia en cada cuadro (Data/manos_jugador.txt: "nombre x y").</summary>
+        static void LoadHandTable(HeldFlashlight held)
+        {
+            const string path = "Assets/_Game/Data/manos_jugador.txt";
+            if (!File.Exists(path)) { Debug.LogError("[Alfredo] Falta " + path); return; }
+            var names = new List<string>(); var px = new List<Vector2>();
+            foreach (var raw in File.ReadAllLines(path))
+            {
+                var l = raw.Trim();
+                if (l.Length == 0 || l.StartsWith("#")) continue;
+                var t = l.Split(' ');
+                if (t.Length < 3) continue;
+                names.Add(t[0]);
+                px.Add(new Vector2(float.Parse(t[1], System.Globalization.CultureInfo.InvariantCulture), float.Parse(t[2], System.Globalization.CultureInfo.InvariantCulture)));
+            }
+            BuilderUtil.SetValue(held, "handSprites", p => { p.arraySize = names.Count; for (int i = 0; i < names.Count; i++) p.GetArrayElementAtIndex(i).stringValue = names[i]; });
+            BuilderUtil.SetValue(held, "handPixels", p => { p.arraySize = px.Count; for (int i = 0; i < px.Count; i++) p.GetArrayElementAtIndex(i).vector2Value = px[i]; });
+        }
+
+        /// <summary>
+        /// Brillo de ojos sobre los ojos del dibujo (Data/ojos_animatronicos.txt: "nombre xA yA xB yB", -1 = sin ojo).
+        /// Solo se cargan los cuadros de este personaje.
+        /// </summary>
+        static EyeGlow AddEyeGlow(GameObject visual, SpriteRenderer body, AnimatronicMotor motor, string prefix, Color color, float idleLevel)
+        {
+            const string path = "Assets/_Game/Data/ojos_animatronicos.txt";
+            if (!File.Exists(path)) { Debug.LogError("[Alfredo] Falta " + path); return null; }
+            var inv = System.Globalization.CultureInfo.InvariantCulture;
+            var names = new List<string>(); var a = new List<Vector2>(); var b = new List<Vector2>();
+            foreach (var raw in File.ReadAllLines(path))
+            {
+                var l = raw.Trim();
+                if (l.Length == 0 || l.StartsWith("#") || !l.StartsWith(prefix + "_")) continue;
+                var t = l.Split(' ');
+                if (t.Length < 5) continue;
+                names.Add(t[0]);
+                a.Add(new Vector2(float.Parse(t[1], inv), float.Parse(t[2], inv)));
+                b.Add(new Vector2(float.Parse(t[3], inv), float.Parse(t[4], inv)));
+            }
+            if (names.Count == 0) return null;
+            var g = visual.AddComponent<EyeGlow>();
+            // Luz puntual del color de los ojos; EyeGlow la coloca sobre los ojos del dibujo en cada cuadro.
+            // Cuelga de la raíz (escala 1) para que su radio no dependa de la escala del sprite.
+            var eyeLight = NewLight("Luz de ojos", visual.transform.parent, Light2D.LightType.Point, 0f, color);
+            eyeLight.pointLightOuterRadius = 2.6f;
+            eyeLight.pointLightInnerRadius = 0.15f;
+            eyeLight.falloffIntensity = 0.8f;
+            eyeLight.enabled = false;
+            BuilderUtil.SetRef(g, "eyeLight", eyeLight);
+            BuilderUtil.SetValue(g, "darkLevel", p => p.floatValue = prefix == "sp_springbonnie" || prefix == "sp_foxy" ? 0.85f : 0.7f);
+            BuilderUtil.SetRef(g, "body", body);
+            BuilderUtil.SetRef(g, "motor", motor);
+            BuilderUtil.SetRef(g, "unlitMaterial", BuilderUtil.SpriteUnlit);
+            BuilderUtil.SetValue(g, "color", p => p.colorValue = color);
+            BuilderUtil.SetValue(g, "idleLevel", p => p.floatValue = idleLevel);
+            BuilderUtil.SetValue(g, "frames", p => { p.arraySize = names.Count; for (int i = 0; i < names.Count; i++) p.GetArrayElementAtIndex(i).stringValue = names[i]; });
+            BuilderUtil.SetValue(g, "eyeA", p => { p.arraySize = a.Count; for (int i = 0; i < a.Count; i++) p.GetArrayElementAtIndex(i).vector2Value = a[i]; });
+            BuilderUtil.SetValue(g, "eyeB", p => { p.arraySize = b.Count; for (int i = 0; i < b.Count; i++) p.GetArrayElementAtIndex(i).vector2Value = b[i]; });
+            return g;
         }
 
         static string ZoneName(List<ZoneInfo> zones, Vector2 p)
@@ -576,6 +927,11 @@ namespace Alfredo.EditorTools
             var motor = go.AddComponent<AnimatronicMotor>();
             BuilderUtil.SetRef(motor, "anim", anim);
             BuilderUtil.SetDirectional(motor, "sprites", sprites);
+            // Ojos que se encienden al cazar, sobre los ojos del dibujo (Fausto: siempre tenues).
+            string eyeWho = prefix.Replace("sp_", "");
+            Color eyeColor = eyeWho == "freddy" ? new Color(0.55f, 0.8f, 1f) : eyeWho == "bonnie" ? new Color(1f, 0.25f, 0.4f)
+                : eyeWho == "chica" ? new Color(1f, 0.45f, 1f) : eyeWho == "foxy" ? new Color(1f, 0.8f, 0.2f) : new Color(0.75f, 1f, 0.55f);
+            AddEyeGlow(visual, visual.GetComponent<SpriteRenderer>(), motor, prefix, eyeColor, eyeWho == "springbonnie" ? 0.55f : 0f);
             var senses = go.AddComponent<AnimatronicSenses>();
             BuilderUtil.SetRef(senses, "motor", motor);
             BuilderUtil.SetValue(senses, "sightBlockers", p => p.intValue = sightMask);
@@ -589,44 +945,57 @@ namespace Alfredo.EditorTools
             BuilderUtil.SetRef(brain, "senses", senses);
             BuilderUtil.SetRef(brain, "visual", visual.transform);
             BuilderUtil.SetRef(brain, "jumpscareSprite", sprites.down.Length > 0 ? sprites.down[0] : null);
+            // Susto en primer plano: cuadros penumbra / iluminado / invertido generados a partir de su propio sprite.
+            var scareFrames = BuilderUtil.Frames("sp_susto_" + moveSound.Replace("mov_", "").Replace(".wav", ""));
+            if (scareFrames.Length > 0) BuilderUtil.SetRefs(brain, "jumpscareFrames", scareFrames);
             BuilderUtil.SetValue(brain, "catchRadius", p => p.floatValue = 2.3f);
             var voice = go.AddComponent<AnimatronicVoice>();
             BuilderUtil.SetRef(voice, "brain", brain);
-            BuilderUtil.SetRef(voice, "clip", AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/_Game/Audio/" + moveSound));
-            BuilderUtil.SetRef(voice, "huntClip", AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/_Game/Audio/" + moveSound.Replace("mov_", "caza_")));
+            BuilderUtil.SetRef(voice, "clip", Audio(Path.GetFileNameWithoutExtension(moveSound)));
+            BuilderUtil.SetRef(voice, "huntClip", Audio(Path.GetFileNameWithoutExtension(moveSound).Replace("mov_", "caza_")));
             var stepClips = new List<Object>();
             string stepWho = moveSound.Replace("mov_", "").Replace(".wav", "");
             for (int i = 1; i <= 4; i++)
             {
                 // Pasos propios si existen (Matilda: pisadas pesadas de metal); si no, los comunes.
-                var c = AssetDatabase.LoadAssetAtPath<AudioClip>($"Assets/_Game/Audio/paso_{stepWho}_{i}.wav")
-                     ?? AssetDatabase.LoadAssetAtPath<AudioClip>($"Assets/_Game/Audio/paso_animatronico_{i}.wav");
+                var c = Audio($"paso_{stepWho}_{i}") ?? Audio($"paso_animatronico_{i}");
                 if (c != null) stepClips.Add(c);
             }
             BuilderUtil.SetRefs(voice, "steps", stepClips.ToArray());
             string whoStep = moveSound.Replace("mov_", "").Replace(".wav", "");
-            float pitch = whoStep == "alfredo" ? 0.82f : whoStep == "matilda" ? 1f : whoStep == "rufus" ? 1.15f : 0.95f;
+            float pitch = whoStep == "alfredo" ? 0.82f : whoStep == "matilda" ? 1f : whoStep == "rufus" ? 1.15f : whoStep == "fausto" ? 0.88f : 0.95f;
             BuilderUtil.SetValue(voice, "stepPitch", sp => sp.floatValue = pitch);
+            // Bongo: su guitarra sonaba casi sin pausa (clip de ~5 s cada 3-4,5 s). Ahora deja respirar.
+            if (whoStep == "bongo") BuilderUtil.SetValue(voice, "intervalSeconds", iv => iv.vector2Value = new Vector2(11f, 17f));
             string who = moveSound.Replace("mov_", "").Replace(".wav", "");
             BuilderUtil.SetRef(brain, "scream", FindScream(who));
             var lines = new System.Collections.Generic.List<Object>();
             for (int i = 1; i <= 4; i++)
             {
-                var c = AssetDatabase.LoadAssetAtPath<AudioClip>($"Assets/_Game/Audio/frase_{who}_{i}.wav");
+                var c = Audio($"frase_{who}_{i}");
                 if (c != null) lines.Add(c);
             }
             BuilderUtil.SetRefs(brain, "deathLines", lines.ToArray());
+            // Subtítulos de las frases: Audio/frases_<quien>.txt, una frase por línea en el mismo orden que frase_<quien>_N.
+            string textsPath = $"Assets/_Game/Audio/frases_{who}.txt";
+            if (File.Exists(textsPath))
+            {
+                var texts = new List<string>();
+                foreach (var l in File.ReadAllLines(textsPath)) if (!string.IsNullOrWhiteSpace(l)) texts.Add(l.Trim());
+                BuilderUtil.SetValue(brain, "deathLineTexts", p => { p.arraySize = texts.Count; for (int i = 0; i < texts.Count; i++) p.GetArrayElementAtIndex(i).stringValue = texts[i]; });
+            }
             if (brain is RufusBrain) BuilderUtil.SetRef(brain, "songClip", AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/_Game/Audio/rufus_cancion.wav"));
             return brain;
         }
 
-        static Light2D NewLight(string name, Transform parent, Light2D.LightType type, float intensity, Color color)
+        internal static Light2D NewLight(string name, Transform parent, Light2D.LightType type, float intensity, Color color)
         {
             var go = new GameObject(name);
             if (parent != null) go.transform.SetParent(parent, false);
             var l = go.AddComponent<Light2D>();
             l.intensity = intensity;
             l.color = color;
+            l.shadowsEnabled = false;   // sin casters daba igual; ahora solo la linterna lo activa (rendimiento en móvil)
             var so = new SerializedObject(l);
             var typeProp = so.FindProperty("m_LightType");
             if (typeProp != null) typeProp.intValue = (int)type;

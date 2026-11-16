@@ -8,6 +8,9 @@ namespace Alfredo
     /// <summary>
     /// Sistema eléctrico (obj_panel_fusibles + obj_light_controller): 4 fusibles y un interruptor general.
     /// 4 fusibles = luz, 3 = luz parpadeante, 2 o menos (o interruptor apagado) = apagón.
+    /// Las cámaras tienen su propio umbral: funcionan con 2 fusibles o más (con 2, sin luz, en visión nocturna)
+    /// y se apagan con 1 o 0. El interruptor general corta todo, cámaras incluidas, y mientras está bajado
+    /// se detiene la quema de fusibles por tiempo (no afecta a Matilda, que los quema a mano).
     /// Cada cierto intervalo hay una probabilidad de que se queme un fusible. Tras quemarse o repararse
     /// uno hay un margen sin quemas al azar, y las puertas cerradas de la oficina aumentan el consumo:
     /// el intervalo corre más rápido y la probabilidad sube (sobrecarga).
@@ -39,6 +42,10 @@ namespace Alfredo
         public bool SwitchOn { get; private set; } = true;
         public PowerState State { get; private set; } = PowerState.On;
         public bool HasLight => State != PowerState.Off;
+        /// <summary>El monitor de cámaras tiene corriente: interruptor arriba y al menos 2 fusibles.</summary>
+        public bool CamerasPowered => SwitchOn && ActiveFuses >= 2;
+        /// <summary>Cámaras con corriente pero sin luz en el edificio: se ven en visión nocturna.</summary>
+        public bool NightVision => CamerasPowered && !HasLight;
 
         public event Action<PowerState> StateChanged;
         public event Action FusesChanged;
@@ -126,6 +133,8 @@ namespace Alfredo
         {
             var gm = GameManager.Instance;
             if (gm == null || !gm.IsPlaying || burnInterval <= 0f) return;
+            // Interruptor bajado: no hay corriente, así que el conteo de quema queda en pausa hasta que se suba.
+            if (!SwitchOn) return;
             if (graceTimer > 0f) { graceTimer -= Time.deltaTime; return; }
             timer += Time.deltaTime * Load;
             if (timer < burnInterval) return;

@@ -50,11 +50,18 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="Assets\_Game\Editor\AlfredoBuildMenu.cs" />
+    <Compile Include="Assets\_Game\Editor\RoomLightsBuilder.cs" />
+    <Compile Include="Assets\_Game\Editor\OfficeDeskBuilder.cs" />
+    <Compile Include="Assets\_Game\Editor\UiSkin.cs" />
+    <Compile Include="Assets\_Game\Editor\PostFxBuilder.cs" />
     <Compile Include="Assets\_Game\Editor\ArtImportSettings.cs" />
     <Compile Include="Assets\_Game\Editor\MenuSceneBuilder.cs" />
     <Compile Include="Assets\_Game\Editor\BuilderUtil.cs" />
     <Compile Include="Assets\_Game\Editor\GameUiBuilder.cs" />
+    <Compile Include="Assets\_Game\Editor\PaycheckBuilder.cs" />
     <Compile Include="Assets\_Game\Editor\UiFactory.cs" />
+    <Compile Include="Assets\_Game\Editor\MaintenanceEmergencyBuilder.cs" />
+    <Compile Include="Assets\_Game\Editor\ArcadeSoundsBuilder.cs" />
     <Compile Include="Assets\_Game\Editor\GameSceneBuilder.cs" />
     <Compile Include="Assets\_Game\Editor\SpringtrapBuilder.cs" />
     <Compile Include="Assets\_Game\Editor\AudioBuilder.cs" />

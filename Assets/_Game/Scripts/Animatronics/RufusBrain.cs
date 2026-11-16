@@ -11,9 +11,14 @@ namespace Alfredo
     /// </summary>
     public class RufusBrain : AnimatronicBrain
     {
-        [SerializeField] float roamSpeedPx = 3.3f;
-        [SerializeField] float huntSpeedPx = 5.5f;   // el más rápido (Alfredo rastreando: 5,3)
-        [SerializeField] float retreatSpeedPx = 6.5f;
+        [Tooltip("Patrulla: mucho más rápido que todos (Alfredo 2,9 · Bongo y Matilda 2,75 · Fausto 2,85)")]
+        [SerializeField] float roamSpeedPx = 4.6f;     // antes 3,3
+        [Tooltip("Caza: el más rápido, algo por encima de Alfredo rastreando (5,3; 5,6 en las noches 1 a 3)")]
+        [SerializeField] float huntSpeedPx = 5.9f;     // antes 5,5
+        [SerializeField] float retreatSpeedPx = 7f;    // huir de la luz sigue siendo más rápido que cazar (antes 6,5)
+
+        /// <summary>Rufus no usa el aumento de las noches 1 a 3: su velocidad ya es la más alta en todas las noches.</summary>
+        protected override bool UsesEarlyBoost => false;
         [SerializeField] float huntMemorySeconds = 15f;
         [SerializeField] float stayHomeSeconds = 6f;
         [SerializeField] Flashlight flashlight;
@@ -123,7 +128,7 @@ namespace Alfredo
                     homeTimer = stayHomeSeconds;
                     StandHome();
                 }
-                else NavigateTo(home, Px(retreatSpeedPx), dt, 1f);
+                else NavigateTo(home, Late(Px(retreatSpeedPx), 11.00f), dt, 1f);
                 return;
             }
 
@@ -140,7 +145,7 @@ namespace Alfredo
                 huntTimer = 0f;
                 EndHunt();
                 HudMessages.Show("¡Rufus huye de la luz!");
-                NavigateTo(home, Px(retreatSpeedPx), dt, 1f);
+                NavigateTo(home, Late(Px(retreatSpeedPx), 11.00f), dt, 1f);
                 return;
             }
 

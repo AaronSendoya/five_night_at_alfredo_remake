@@ -12,7 +12,11 @@ namespace Alfredo
         Step1, Step2, Step3, Step4, FlashlightOn, FlashlightOff, CrankLoop, BatteryLow, BatteryEmpty,
         HideIn, HideOut, VentIn, VentOut, DoorBump, PassDoor, Heartbeat, Gasp, AirTick, Tip, FuseAppear,
         FuseGrab, PowerOn, Denied, NightStart, Amb1, Amb2, Amb3,
-        TiredBreath
+        TiredBreath,
+        // Tensión (noche de terror): golpe al despertar el primero y bucle de persecución
+        Awaken, ChaseLoop,
+        // Monitor: clic del selector y chasquido del tubo al cambiar de cámara
+        CameraSwitch
     }
 
     [Serializable]
@@ -177,10 +181,63 @@ namespace Alfredo
         }
 
         /// <summary>Reproduce un clip suelto en el canal de efectos (voces de Shadow Alfredo, etc.).</summary>
-        public static void PlayClip(AudioClip clip, float volume = 1f)
+        public static void PlayClip(AudioClip clip, float volume = 1f, float pitch = 1f)
         {
             if (instance == null || clip == null) return;
-            instance.sfxSource.PlayOneShot(clip, volume * SaveSystem.SfxVolume);
+            if (Mathf.Approximately(pitch, 1f)) { instance.sfxSource.PlayOneShot(clip, volume * SaveSystem.SfxVolume); return; }
+            // Con otro tono va por una fuente propia para no cambiar el tono de los demás efectos.
+            var src = instance.pitched ??= instance.NewSource("EfectosTono", false);
+            src.pitch = pitch;
+            src.PlayOneShot(clip, volume * SaveSystem.SfxVolume);
+        }
+        AudioSource pitched;
+
+        /// <summary>Corta de golpe todo lo que suena (efectos, ambiente, música, bucles): el silencio previo al susto.</summary>
+        // ---- Persecución: bucle que sube con la cercanía de quien te persigue ----
+        AudioSource chaseSource;
+        float chaseTarget;
+
+        /// <summary>0 = nadie te persigue; 1 = lo tienes encima. El bucle entra y sale suave.</summary>
+        public static void SetChase(float intensity)
+        {
+            if (instance == null) return;
+            instance.chaseTarget = Mathf.Clamp01(intensity);
+        }
+
+        void LateUpdate()
+        {
+            if (chaseSource == null)
+            {
+                if (chaseTarget <= 0f || !map.TryGetValue(Sfx.ChaseLoop, out var c)) return;
+                chaseSource = NewSource("Persecucion", true);
+                chaseSource.clip = c.clip;
+                chaseSource.volume = 0f;
+            }
+            float max = map.TryGetValue(Sfx.ChaseLoop, out var cl) ? cl.volume : 0.8f;
+            float goal = chaseTarget * max * SaveSystem.SfxVolume;
+            // Entra rápido (te alcanzan) y se apaga más despacio (lo perdiste).
+            float speed = goal > chaseSource.volume ? 2.5f : 0.5f;
+            chaseSource.volume = Mathf.MoveTowards(chaseSource.volume, goal, Time.unscaledDeltaTime * speed);
+            chaseSource.pitch = 1f + 0.06f * chaseTarget;
+            if (chaseSource.volume > 0.001f && !chaseSource.isPlaying) chaseSource.Play();
+            else if (chaseSource.volume <= 0.001f && chaseSource.isPlaying) chaseSource.Stop();
+        }
+
+        public static void CutEverything()
+        {
+            if (instance == null) return;
+            instance.chaseTarget = 0f;
+            if (instance.chaseSource != null) { instance.chaseSource.Stop(); instance.chaseSource.volume = 0f; }
+            instance.sfxSource.Stop();
+            instance.eventSource.Stop();
+            if (instance.pitched != null) instance.pitched.Stop();
+            instance.ambienceSource.Stop(); instance.ambienceSource.volume = 0f;
+            if (instance.passiveSource != null) { instance.passiveSource.Stop(); instance.passiveSource.volume = 0f; }
+            instance.musicSource.volume = 0f;
+            foreach (var s in instance.loops.Values) s.Stop();
+            // Fuentes propias de los animatrónicos (pasos, risa, canción) y del jugador.
+            foreach (var a in FindObjectsByType<AudioSource>(FindObjectsSortMode.None))
+                if (a.isPlaying && a.transform.root != instance.transform.root) a.Stop();
         }
 
         public static AudioClip GetClip(Sfx id) => instance != null && instance.map.TryGetValue(id, out var c) ? c.clip : null;

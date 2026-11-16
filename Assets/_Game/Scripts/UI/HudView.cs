@@ -18,6 +18,11 @@ namespace Alfredo
         [SerializeField] Text clockText;
         [SerializeField] Text nightText;
         [SerializeField] Text livesText;
+        [Header("Vidas en corazones (si está, reemplaza al texto)")]
+        [SerializeField] RectTransform livesHearts;
+        [SerializeField] Sprite heartSprite;
+        [SerializeField] Vector2 heartSize = new Vector2(39f, 36f);
+        [SerializeField] float heartGap = 8f;
         [SerializeField] Text fusesText;
         [SerializeField] Text powerText;
         [SerializeField] Text messageText;
@@ -32,6 +37,8 @@ namespace Alfredo
         [SerializeField] Image batteryFill;
         [SerializeField] GameObject batteryGroup;
         [SerializeField] Image airFill;
+        [Tooltip("Contador de espera: escondites bloqueados o el escondite/ventilación agotado")]
+        [SerializeField] Text lockText;
         [SerializeField] GameObject airGroup;
 
         [Header("Controles")]
@@ -54,14 +61,24 @@ namespace Alfredo
         [SerializeField] Image runIcon;
         [SerializeField] Image crankIcon;
         [SerializeField] Image crankBackground;
+        [Header("Luces de estado de los botones (solo visual)")]
+        [SerializeField] Image flashLed;
+        [SerializeField] Image runLed;
+        [SerializeField] Image crankLed;
+        [SerializeField] Image useLed;
+        [SerializeField] Sprite ledOff;
+        [SerializeField] Sprite ledAmber;
+        [SerializeField] Sprite ledGreen;
+        [SerializeField] Sprite ledRed;
 
-        static readonly Color Usable = new Color(0.16f, 0.16f, 0.18f, 0.95f);
-        static readonly Color NotUsable = new Color(0.1f, 0.1f, 0.1f, 0.8f);
+        // Tintes de la tapa de los botones físicos (la tapa es gris claro: el tinte la vuelve acero, rojo, etc.).
+        static readonly Color Usable = new Color(0.56f, 0.57f, 0.58f, 0.95f);
+        static readonly Color NotUsable = new Color(0.28f, 0.28f, 0.29f, 0.85f);
         static readonly Color StaminaOk = new Color(0.85f, 0.85f, 0.85f);
         static readonly Color UiFactory_Muted = new Color(0.75f, 0.75f, 0.75f);
         static readonly Color StaminaOut = new Color(0.8f, 0.2f, 0.2f);
-        static readonly Color Active = new Color(0.72f, 0.12f, 0.12f, 0.95f);
-        static readonly Color Idle = new Color(0.1f, 0.1f, 0.11f, 0.8f);
+        static readonly Color Active = new Color(0.95f, 0.34f, 0.26f, 0.98f);
+        static readonly Color Idle = new Color(0.44f, 0.45f, 0.46f, 0.92f);
 
         float messageTimer;
 
@@ -91,6 +108,30 @@ namespace Alfredo
             messageTimer = 3f;
         }
 
+        readonly System.Collections.Generic.List<Image> hearts = new System.Collections.Generic.List<Image>();
+        int shownLives = -1;
+
+        /// <summary>Un corazón por vida, en fila desde la izquierda.</summary>
+        void ShowHearts(int lives)
+        {
+            if (lives == shownLives) return;
+            shownLives = lives;
+            while (hearts.Count < lives)
+            {
+                var go = new GameObject("Corazon", typeof(RectTransform), typeof(Image));
+                go.transform.SetParent(livesHearts, false);
+                var rt = (RectTransform)go.transform;
+                rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0f, 0.5f);
+                rt.sizeDelta = heartSize;
+                rt.anchoredPosition = new Vector2(hearts.Count * (heartSize.x + heartGap), 0f);
+                var img = go.GetComponent<Image>();
+                img.sprite = heartSprite;
+                img.raycastTarget = false;
+                hearts.Add(img);
+            }
+            for (int i = 0; i < hearts.Count; i++) hearts[i].gameObject.SetActive(i < lives);
+        }
+
         void Update()
         {
             var gm = GameManager.Instance;
@@ -101,7 +142,8 @@ namespace Alfredo
 
             clockText.text = clock.DisplayTime;
             nightText.text = "Noche " + gm.Night.night;
-            livesText.text = "Vidas: " + gm.Lives;
+            if (livesHearts != null) ShowHearts(gm.Lives);
+            else if (livesText != null) livesText.text = "Vidas: " + gm.Lives;
 
             int active = PowerSystem.Instance.ActiveFuses;
             fusesText.text = $"Fusibles: {player.Inventory.Fuses}/{player.Inventory.MaxFuses}   Panel: {active}/{PowerSystem.FuseCount}";
@@ -137,6 +179,7 @@ namespace Alfredo
             if (crankButton != null) crankButton.SetActive(hasLight && !player.IsHidden);
 
             var spot = player.CurrentHidingSpot;
+            UpdateLockCountdown();
             if (airGroup != null) airGroup.SetActive(spot != null);
             if (spot != null) airFill.fillAmount = spot.Air01;
 
@@ -161,6 +204,7 @@ namespace Alfredo
                 int icon = (int)target.Icon;
                 if (interactIcons != null && icon < interactIcons.Length) interactIcon.sprite = interactIcons[icon];
                 interactIcon.color = new Color(1f, 1f, 1f, usable ? 1f : 0.35f);
+                SetLed(useLed, usable ? ledGreen : ledOff);
             }
             UpdateActionButtons();
 
@@ -173,8 +217,38 @@ namespace Alfredo
             UpdateTension(gm);
         }
 
+        /// <summary>Muestra cuánto falta para volver a esconderse (bloqueo por abuso o escondite sin aire).</summary>
+        void UpdateLockCountdown()
+        {
+            if (lockText == null) return;
+            string txt = "";
+            if (HidingSpot.Banned)
+                txt = $"ESCONDITES BLOQUEADOS: {Mathf.CeilToInt(HidingSpot.BanLeft)} s";
+            else
+            {
+                var last = HidingSpot.LastExhausted;
+                if (last != null && last.CooldownLeft > 0f)
+                    txt = $"RECUPERANDO AIRE: {Mathf.CeilToInt(last.CooldownLeft)} s";
+            }
+            if (lockText.text != txt) lockText.text = txt;
+            lockText.enabled = txt.Length > 0;
+        }
+
+        void SetLed(Image led, Sprite s)
+        {
+            if (led != null && s != null && led.sprite != s) led.sprite = s;
+        }
+
+        /// <summary>Parpadeo de las luces (encendida la mitad del tiempo).</summary>
+        static bool Blink(float hz) => Mathf.Repeat(Time.unscaledTime * hz, 1f) < 0.5f;
+
         void UpdateActionButtons()
         {
+            // Luces de estado: linterna encendida (ámbar), corriendo (verde) o agotado (rojo parpadeando),
+            // manivela cargando (ámbar parpadeando).
+            if (flashlight != null) SetLed(flashLed, flashlight.IsOn ? ledAmber : ledOff);
+            if (player != null) SetLed(runLed, player.IsExhausted ? (Blink(2.5f) ? ledRed : ledOff) : player.IsRunning ? ledGreen : ledOff);
+            if (flashlight != null) SetLed(crankLed, flashlight.IsCranking ? (Blink(4f) ? ledAmber : ledOff) : ledOff);
             if (flashlight != null && flashlightIcon != null)
                 flashlightIcon.sprite = flashlight.IsOn ? flashTurnOffIcon : flashTurnOnIcon;
             if (runBackground != null)

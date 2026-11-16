@@ -19,15 +19,19 @@ MonoBehaviour:
   aiMatilda: 20
   aiBongo: 20
   aiRufus: 20
-  bootAlfredo: 40
-  bootMatilda: 30
-  bootBongo: 20
-  bootRufus: 10
+  aiFausto: 0
+  bootAlfredo: 35
+  bootMatilda: 11.666667
+  bootBongo: 5.8333335
+  bootRufus: 35
+  faustoFromHour: 1
   maxChases: 4
   fuseBurnInterval: 75
   fuseBurnChance: 45
   startBrokenFuses: 2
   fuseSpawnSeconds: 20
+  maxFusesOnMap: 4
   fuseExcludedZones:
   - Escenario
   - Cuarto secreto
+  - Sala clausurada

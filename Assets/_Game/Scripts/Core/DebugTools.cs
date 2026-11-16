@@ -6,7 +6,7 @@ namespace Alfredo
     /// Atajos de prueba (solo en el editor y en compilaciones de desarrollo):
     /// F1 reloj x10, F2 despierta a los animatrónicos, F3 quema un fusible, F4 da un fusible,
     /// F5 lleva al jugador al escenario, F6 recorre puntos clave del mapa, F9 guarda una captura en Capturas/,
-    /// F11 fuerza un turno de aparición de fusibles.
+    /// F11 fuerza un turno de aparición de fusibles, F12 carga la noche 5 (Mayús+F12: y vuelve a mostrar el corto; Ctrl+F12: noche 6).
     /// </summary>
     public class DebugTools : MonoBehaviour
     {
@@ -37,6 +37,23 @@ namespace Alfredo
                 HudMessages.Show(SpotNames[spot]);
             }
             if (Input.GetKeyDown(KeyCode.F7)) showInfo = !showInfo;
+            if (Input.GetKeyDown(KeyCode.B) && !player.IsHidden)   // pruebas: entra a la ventilación más cercana
+            {
+                HidingSpot best = null; float bd = float.MaxValue;
+                foreach (var v in HidingSpot.Vents) { if (v == null) continue; float d = Vector2.Distance(v.transform.position, player.Position); if (d < bd) { bd = d; best = v; } }
+                if (best != null) { player.Teleport(best.ExitPoint, Facing.Down); best.Interact(player); }
+            }
+            if (Input.GetKeyDown(KeyCode.V))
+                foreach (var a in director.All) if (a is FaustoBrain f) { f.DebugVentNow(); HudMessages.Show("Fausto entra en los ductos"); }
+            if (Input.GetKeyDown(KeyCode.F12))
+            {
+                // Prueba: carga la noche 5 (Fausto, puerta del cuarto secreto abierta) sin tocar el progreso guardado.
+                bool ctrl = Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl);
+                GameSession.SelectedNight = ctrl ? 6 : 5;
+                if (Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift)) { PlayerPrefs.SetInt("alfredo.cine_5", 0); PlayerPrefs.Save(); }
+                Time.timeScale = 1f;
+                UnityEngine.SceneManagement.SceneManager.LoadScene("Game");
+            }
             if (Input.GetKeyDown(KeyCode.F11)) { var fs = FindFirstObjectByType<FuseSpawner>(); if (fs != null) fs.DebugTick(); }
             if (Input.GetKeyDown(KeyCode.F10) && player.TryGetComponent<NoiseMeter>(out var nm)) nm.DebugMaxNoise();
             if (Input.GetKeyDown(KeyCode.F8)) { AnimatronicBrain.DebugFreeze = !AnimatronicBrain.DebugFreeze; HudMessages.Show(AnimatronicBrain.DebugFreeze ? "Animatrónicos congelados" : "Animatrónicos libres"); }

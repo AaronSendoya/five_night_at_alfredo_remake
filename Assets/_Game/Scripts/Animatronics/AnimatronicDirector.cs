@@ -47,6 +47,7 @@ namespace Alfredo
         public void ReleaseChase(AnimatronicBrain who) => chasers.Remove(who);
 
         int nightNumber = 1;
+        bool awakenPlayed;
 
         /// <summary>
         /// Ruido al máximo: lo oyen los animatrónicos despiertos de la sala del jugador y de las salas
@@ -115,10 +116,27 @@ namespace Alfredo
             var zones = MapZones.Instance;
             if (zones == null) return;
             bool anyAwake = false;
+            float nearestChase = float.PositiveInfinity;
             foreach (var a in animatronics)
-                if (a.IsActive) { anyAwake = true; var z = zones.NearestZone(a.Motor.Position); if (z != null) lastVisit[z] = Time.time; }
-            // El bucle de ambiente "de amenaza" suena solo cuando ya se levantó el primer animatrónico.
+            {
+                if (!a.IsActive) continue;
+                anyAwake = true;
+                var z = zones.NearestZone(a.Motor.Position); if (z != null) lastVisit[z] = Time.time;
+                if (a.IsChasing && player != null && !player.IsUndetectable)
+                    nearestChase = Mathf.Min(nearestChase, AnimatronicVoice.PathDistance(player.Position, a.Motor.Position));
+            }
+            // El bucle de ambiente "de amenaza" suena solo cuando ya se levantó el primer animatrónico,
+            // y ese momento se marca con un golpe metálico y servos que arrancan (una vez por noche).
+            if (anyAwake && !awakenPlayed && GameManager.Instance != null && GameManager.Instance.IsPlaying)
+            {
+                awakenPlayed = true;
+                AudioManager.PlaySfx(Sfx.Awaken);
+            }
             AudioManager.SetThreatAmbience(anyAwake);
+            // Persecución: presión que crece cuanto más cerca está el que te persigue (por el recorrido real).
+            bool playing = GameManager.Instance != null && GameManager.Instance.IsPlaying;
+            float chase = !playing || float.IsInfinity(nearestChase) ? 0f : Mathf.Lerp(0.35f, 1f, 1f - Mathf.Clamp01(nearestChase / 70f));
+            AudioManager.SetChase(chase);
         }
 
         /// <summary>Cuántos animatrónicos activos (sin contar a 'except') están en la zona o van hacia ella.</summary>

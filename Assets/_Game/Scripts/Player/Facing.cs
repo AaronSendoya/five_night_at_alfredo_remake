@@ -26,7 +26,7 @@ namespace Alfredo
             float ax = Mathf.Abs(v.x), ay = Mathf.Abs(v.y);
             bool fallbackVertical = fallback == Facing.Up || fallback == Facing.Down;
             bool sameSign = fallbackVertical ? (fallback == Facing.Up) == (v.y > 0f) : (fallback == Facing.Right) == (v.x > 0f);
-            if (sameSign && (fallbackVertical ? ay * 1.35f >= ax : ax * 1.35f >= ay)) return fallback;
+            if (sameSign && (fallbackVertical ? ay * 1.55f >= ax : ax * 1.55f >= ay)) return fallback;
             if (ay >= ax) return v.y > 0 ? Facing.Up : Facing.Down;
             return v.x > 0 ? Facing.Right : Facing.Left;
         }

@@ -5,7 +5,7 @@ namespace Alfredo
     /// <summary>Progreso y opciones guardados en el dispositivo (funciona sin conexión).</summary>
     public static class SaveSystem
     {
-        public const int MaxNight = 4;
+        public const int MaxNight = 6;
 
         const string KeyUnlocked = "alfredo.unlocked_night";
         const string KeyCompleted = "alfredo.all_completed";
@@ -14,8 +14,33 @@ namespace Alfredo
         const string KeyAmbience = "alfredo.vol_ambience";
         const string KeySfx = "alfredo.vol_sfx";
 
-        public static int UnlockedNight => Mathf.Clamp(PlayerPrefs.GetInt(KeyUnlocked, 1), 1, MaxNight);
-        public static bool AllNightsCompleted => PlayerPrefs.GetInt(KeyCompleted, 0) == 1;
+        const string KeyVersion = "alfredo.save_version";
+
+        public static int UnlockedNight { get { Migrate(); return Mathf.Clamp(PlayerPrefs.GetInt(KeyUnlocked, 1), 1, MaxNight); } }
+        public static bool AllNightsCompleted { get { Migrate(); return PlayerPrefs.GetInt(KeyCompleted, 0) == 1; } }
+
+        /// <summary>
+        /// Partidas guardadas con 4 noches: quien ya las había completado tiene la noche 5 desbloqueada
+        /// (y aún no la completó). Se hace una sola vez.
+        /// </summary>
+        static void Migrate()
+        {
+            int v = PlayerPrefs.GetInt(KeyVersion, 1);
+            if (v >= 3) return;
+            if (v < 2 && PlayerPrefs.GetInt(KeyCompleted, 0) == 1)
+            {
+                PlayerPrefs.SetInt(KeyUnlocked, Mathf.Max(PlayerPrefs.GetInt(KeyUnlocked, 1), 5));
+                PlayerPrefs.SetInt(KeyCompleted, 0);
+            }
+            // Partidas con 5 noches: quien completó la 5 tiene la noche 6 desbloqueada.
+            if (PlayerPrefs.GetInt(KeyCompleted, 0) == 1)
+            {
+                PlayerPrefs.SetInt(KeyUnlocked, Mathf.Max(PlayerPrefs.GetInt(KeyUnlocked, 1), 6));
+                PlayerPrefs.SetInt(KeyCompleted, 0);
+            }
+            PlayerPrefs.SetInt(KeyVersion, 3);
+            PlayerPrefs.Save();
+        }
 
         public static bool TutorialSeen
         {
@@ -43,8 +68,14 @@ namespace Alfredo
             PlayerPrefs.Save();
         }
 
+        /// <summary>Cortos ya vistos (se muestran una sola vez; Nueva partida los vuelve a mostrar).</summary>
+        public static bool CinematicSeen(int night) => PlayerPrefs.GetInt("alfredo.cine_" + night, 0) == 1;
+        public static void MarkCinematicSeen(int night) { PlayerPrefs.SetInt("alfredo.cine_" + night, 1); PlayerPrefs.Save(); }
+
         public static void ResetProgress()
         {
+            PlayerPrefs.SetInt("alfredo.cine_5", 0);
+            PlayerPatterns.ResetLearning();   // Fausto olvida tus costumbres
             PlayerPrefs.SetInt(KeyUnlocked, 1);
             PlayerPrefs.SetInt(KeyCompleted, 0);
             PlayerPrefs.SetInt(KeyTutorial, 0);

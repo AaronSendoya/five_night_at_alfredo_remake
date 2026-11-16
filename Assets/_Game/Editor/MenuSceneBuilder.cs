@@ -12,25 +12,17 @@ namespace Alfredo.EditorTools
         public const string ScenePath = "Assets/_Game/Scenes/Menu.unity";
         static readonly Vector2 C = new Vector2(0.5f, 0.5f);
 
-        /// <summary>Botón translúcido con borde fino: deja ver el fondo y se ilumina al tocarlo.</summary>
-        static Button Styled(Button b, bool accent = false)
+        /// <summary>Botón del menú como placa de chapa industrial (ver UiSkin). Conserva texto, evento y navegación.</summary>
+        static Button Styled(Button b, bool accent = false) => UiSkin.Plate(b, accent);
+        // Texto largo: usa el tamaño indicado y solo se achica si no entra en su caja (pantallas más bajas).
+        static Text Fit(Text t, int max) { t.resizeTextForBestFit = true; t.resizeTextMinSize = 24; t.resizeTextMaxSize = max; return t; }
+
+        /// <summary>Panel a pantalla completa: velo oscuro y una consola de acero detrás del contenido.</summary>
+        static Image MenuPanel(string name, Transform canvas, Vector2 consoleSize, Vector2 consolePos)
         {
-            var img = b.GetComponent<Image>();
-            img.color = Color.white;
-            var colors = b.colors;
-            colors.normalColor = accent ? new Color(0.55f, 0.06f, 0.06f, 0.62f) : new Color(0.06f, 0.06f, 0.08f, 0.5f);
-            colors.highlightedColor = accent ? new Color(0.7f, 0.1f, 0.1f, 0.75f) : new Color(0.2f, 0.2f, 0.24f, 0.62f);
-            colors.pressedColor = new Color(0.8f, 0.15f, 0.15f, 0.85f);
-            colors.selectedColor = colors.normalColor;
-            colors.disabledColor = new Color(0.05f, 0.05f, 0.05f, 0.35f);
-            colors.colorMultiplier = 1f;
-            b.colors = colors;
-            var o = b.gameObject.AddComponent<Outline>();
-            o.effectColor = accent ? new Color(1f, 0.55f, 0.45f, 0.55f) : new Color(0.95f, 0.9f, 0.8f, 0.28f);
-            o.effectDistance = new Vector2(2f, -2f);
-            var label = UiFactory.Label(b);
-            if (label != null) label.gameObject.AddComponent<Shadow>().effectColor = new Color(0f, 0f, 0f, 0.8f);
-            return b;
+            var p = UiFactory.FullPanel(name, canvas, UiSkin.Veil);
+            UiSkin.Console("Consola", p.transform, C, consolePos, consoleSize);
+            return p;
         }
 
         const string HistoryText =
@@ -42,11 +34,14 @@ namespace Alfredo.EditorTools
             "o sus motores se traban.\n\n" +
             "De noche, su programación los hace pasear. Si ven a alguien sin traje, creen que es un endoesqueleto suelto " +
             "y tratan de «ayudarlo» a ponerse uno... con toda su fuerza de robot.\n\n" +
-            "Nadie habla del cuarto que hay detrás del escenario. Los empleados antiguos dicen que allí guardaron los trajes viejos, " +
-            "y que algo más se quedó con ellos. Tú solo tienes que sobrevivir hasta las 6:00 AM, noche tras noche. ¿Qué tan difícil puede ser?";
+            "Lo que casi nadie recuerda es que al principio eran cinco. Fausto, el conejo dorado, fue el primero en subir al " +
+            "escenario y el primero en bajar de él: tras el primer «incidente» lo encerraron en una sala detrás del cuarto secreto " +
+            "y clavaron tablas en la puerta. Las fotos de la inauguración todavía lo muestran sonriendo junto a los demás.\n\n" +
+            "Tú solo tienes que sobrevivir hasta las 6:00 AM, noche tras noche. ¿Qué tan difícil puede ser?";
 
         public static void Build()
         {
+            UiSkin.EnsureFonts();
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             var white = BuilderUtil.GeneratedSprite("blanco", 4, false);
 
@@ -70,16 +65,22 @@ namespace Alfredo.EditorTools
             fitter.aspectRatio = bg.sprite != null ? bg.sprite.rect.width / bg.sprite.rect.height : 16f / 9f;
             var shade = UiFactory.FullPanel("Sombra", canvas, new Color(0f, 0f, 0f, 0.1f));
             shade.raycastTarget = false;
+            // Líneas de monitor viejo sobre todo el menú (muy tenues).
+            var crt = UiFactory.Stretch("Lineas", canvas);
+            UiSkin.AddPixel(crt, "lineas_crt", 0, false, true).color = new Color(1f, 1f, 1f, 0.55f);
 
             var menu = canvas.gameObject.AddComponent<MenuController>();
 
             // Principal
             var main = UiFactory.Stretch("Principal", canvas);
-            var title = UiFactory.AddText("Titulo", main, "CINCO NOCHES\nCON ALFREDO", 96, new Vector2(0.2f, 1f), new Vector2(0f, -170f), new Vector2(760f, 240f), TextAnchor.MiddleCenter, new Color(0.96f, 0.9f, 0.8f), FontStyle.Bold);
-            var ts = title.gameObject.AddComponent<Shadow>();
-            ts.effectColor = new Color(0.45f, 0f, 0f, 0.9f);
-            ts.effectDistance = new Vector2(5f, -5f);
-            var progress = UiFactory.AddText("Progreso", main, "", 30, new Vector2(0.2f, 1f), new Vector2(0f, -310f), new Vector2(760f, 44f), TextAnchor.MiddleCenter, new Color(0.8f, 0.78f, 0.72f));
+            // Consola de seguridad a la izquierda: título, estado y las opciones como placas atornilladas.
+            UiSkin.Console("Consola", main, new Vector2(0.2f, 0.5f), new Vector2(0f, 40f), new Vector2(640f, 880f));
+            var title = UiSkin.Title(UiFactory.AddText("Titulo", main, "CINCO NOCHES\nCON ALFREDO", 92, new Vector2(0.2f, 1f), new Vector2(0f, -175f), new Vector2(560f, 200f), TextAnchor.MiddleCenter, new Color(0.96f, 0.9f, 0.8f), FontStyle.Bold),
+                new Color(0.96f, 0.9f, 0.8f), new Color(0.45f, 0.04f, 0.03f, 0.95f));
+            var progress = UiFactory.AddText("Progreso", main, "", 28, new Vector2(0.2f, 1f), new Vector2(0f, -312f), new Vector2(560f, 44f), TextAnchor.MiddleCenter, UiSkin.BoneMuted);
+            // Una sola línea: si el texto no cabe, se achica en lugar de bajar sobre la franja de peligro.
+            progress.resizeTextForBestFit = true; progress.resizeTextMinSize = 18; progress.resizeTextMaxSize = 28;
+            UiSkin.Hazard("Franja", main, new Vector2(0.2f, 0.5f), new Vector2(0f, 190f), new Vector2(528f, 24f));
             var anchor = new Vector2(0.2f, 0.5f);
             var cont = Styled(UiFactory.AddButton("Continuar", main, "Continuar", anchor, new Vector2(0f, 120f), new Vector2(520f, 92f), menu.Continue, 40), true);
             Styled(UiFactory.AddButton("Elegir noche", main, "Elegir noche", anchor, new Vector2(0f, 12f), new Vector2(520f, 92f), menu.ShowNights));
@@ -90,13 +91,13 @@ namespace Alfredo.EditorTools
             Styled(UiFactory.AddButton("Salir", main, "Salir", anchor, new Vector2(133f, -312f), new Vector2(254f, 92f), menu.Quit, 36));
 
             // Noches
-            var nights = UiFactory.FullPanel("Noches", canvas, new Color(0f, 0f, 0f, 0.8f));
-            UiFactory.AddText("Titulo", nights.transform, "ELEGIR NOCHE", 80, C, new Vector2(0f, 330f), new Vector2(1200f, 110f), TextAnchor.MiddleCenter, null, FontStyle.Bold);
+            var nights = MenuPanel("Noches", canvas, new Vector2(860f, 940f), new Vector2(0f, -10f));
+            UiSkin.Title(UiFactory.AddText("Titulo", nights.transform, "ELEGIR NOCHE", 80, C, new Vector2(0f, 330f), new Vector2(1200f, 110f), TextAnchor.MiddleCenter, null, FontStyle.Bold));
             var nightButtons = new Object[SaveSystem.MaxNight];
             var nightLabels = new Object[SaveSystem.MaxNight];
             for (int i = 0; i < SaveSystem.MaxNight; i++)
             {
-                var b = Styled(UiFactory.AddButton("Noche " + (i + 1), nights.transform, "Noche " + (i + 1), C, new Vector2(0f, 180f - i * 120f), new Vector2(620f, 100f), null));
+                var b = Styled(UiFactory.AddButton("Noche " + (i + 1), nights.transform, "Noche " + (i + 1), C, new Vector2(0f, 222f - i * 97f), new Vector2(620f, 84f), null));
                 UnityEventTools.AddIntPersistentListener(b.onClick, menu.PlayNight, i + 1);
                 nightButtons[i] = b;
                 nightLabels[i] = UiFactory.Label(b);
@@ -104,29 +105,30 @@ namespace Alfredo.EditorTools
             Styled(UiFactory.AddButton("Volver", nights.transform, "Volver", C, new Vector2(0f, -360f), new Vector2(400f, 90f), menu.ShowMain));
 
             // Opciones
-            var options = UiFactory.FullPanel("Opciones", canvas, new Color(0f, 0f, 0f, 0.85f));
-            UiFactory.AddText("Titulo", options.transform, "OPCIONES", 80, C, new Vector2(0f, 330f), new Vector2(1200f, 110f), TextAnchor.MiddleCenter, null, FontStyle.Bold);
+            var options = MenuPanel("Opciones", canvas, new Vector2(1360f, 900f), new Vector2(0f, 0f));
+            UiSkin.Title(UiFactory.AddText("Titulo", options.transform, "OPCIONES", 80, C, new Vector2(0f, 330f), new Vector2(1200f, 110f), TextAnchor.MiddleCenter, null, FontStyle.Bold));
             var sliders = new Slider[3];
             string[] names = { "Música de tensión", "Ambiente", "Efectos" };
             for (int i = 0; i < 3; i++)
             {
                 UiFactory.AddText("Etiqueta " + i, options.transform, names[i], 40, C, new Vector2(-330f, 160f - i * 140f), new Vector2(520f, 60f), TextAnchor.MiddleLeft);
-                sliders[i] = UiFactory.AddSlider("Volumen " + i, options.transform, C, new Vector2(220f, 160f - i * 140f), new Vector2(560f, 50f), white);
+                sliders[i] = UiSkin.SliderSkin(UiFactory.AddSlider("Volumen " + i, options.transform, C, new Vector2(220f, 160f - i * 140f), new Vector2(560f, 50f), white));
             }
             Styled(UiFactory.AddButton("Guardar", options.transform, "Guardar y volver", C, new Vector2(0f, -330f), new Vector2(520f, 100f), menu.SaveOptions, 40), true);
 
             // Créditos
-            var credits = UiFactory.FullPanel("Creditos", canvas, new Color(0f, 0f, 0f, 0.88f));
-            UiFactory.AddText("Titulo", credits.transform, "CRÉDITOS", 80, C, new Vector2(0f, 330f), new Vector2(1200f, 110f), TextAnchor.MiddleCenter, null, FontStyle.Bold);
-            UiFactory.AddText("Texto", credits.transform,
-                "Cinco Noches con Alfredo\nJuego fan-made (hecho por un fan) para Android\n\nDesarrollo: René Aarón Sendoya Baqueros\nUniversidad Privada del Valle (UNIVALLE)\n\nTodo el juego es una inspiración de Five Nights at Freddy's, creado por Scott Cawthon.\nProyecto académico sin fines de lucro, no oficial ni afiliado a Scott Cawthon.\n\nMúsica del menú: «Ambient Horror Track 01» de Cleyton Kauffman (OpenGameArt.org, CC0).\nVoces de los animatrónicos: síntesis con Piper, voz «Ryan» (CC BY-NC-SA 4.0), procesada.\nGritos de los jumpscares: «Ignited» (The Joy of Creation, de Nikson), versiones subidas a Voicemod.",
-                32, C, new Vector2(0f, -10f), new Vector2(1700f, 600f));
+            var credits = MenuPanel("Creditos", canvas, new Vector2(1820f, 960f), new Vector2(0f, -10f));
+            UiSkin.Title(UiFactory.AddText("Titulo", credits.transform, "CRÉDITOS", 80, C, new Vector2(0f, 330f), new Vector2(1200f, 110f), TextAnchor.MiddleCenter, null, FontStyle.Bold));
+            var creditsText = UiFactory.AddText("Texto", credits.transform,
+                "Cinco Noches con Alfredo\nJuego fan-made (hecho por un fan) para Android\n\nDesarrollo: René Aarón Sendoya Baqueros\nUniversidad Privada del Valle (UNIVALLE)\n\nTodo el juego es una inspiración de Five Nights at Freddy's, creado por Scott Cawthon.\nProyecto académico sin fines de lucro, no oficial ni afiliado a Scott Cawthon.\n\nMúsica del menú: «Ambient Horror Track 01» de Cleyton Kauffman (OpenGameArt.org, CC0).\nVoces de los animatrónicos: síntesis con Piper, voz «Ryan» (CC BY-NC-SA 4.0), procesada.\nGritos de los jumpscares: «Ignited» (The Joy of Creation, de Nikson), versiones subidas a Voicemod.\nTipografía: «Handjet» (The Handjet Project Authors, SIL Open Font License 1.1).",
+                38, C, new Vector2(0f, -10f), new Vector2(1700f, 600f));
+            Fit(creditsText, 38);
             Styled(UiFactory.AddButton("Volver", credits.transform, "Volver", C, new Vector2(0f, -360f), new Vector2(400f, 90f), menu.ShowMain));
 
             // Historia (lore basado en el juego original: la pizzería, los endoesqueletos y el cuarto secreto)
-            var history = UiFactory.FullPanel("Historia", canvas, new Color(0f, 0f, 0f, 0.9f));
-            UiFactory.AddText("Titulo", history.transform, "ALFREDO'S PIZZA", 80, C, new Vector2(0f, 370f), new Vector2(1200f, 110f), TextAnchor.MiddleCenter, new Color(0.96f, 0.85f, 0.65f), FontStyle.Bold);
-            UiFactory.AddText("Texto", history.transform, HistoryText, 33, C, new Vector2(0f, 10f), new Vector2(1640f, 620f), TextAnchor.MiddleCenter);
+            var history = MenuPanel("Historia", canvas, new Vector2(1820f, 1030f), new Vector2(0f, -10f));
+            UiSkin.Title(UiFactory.AddText("Titulo", history.transform, "ALFREDO'S PIZZA", 80, C, new Vector2(0f, 370f), new Vector2(1200f, 110f), TextAnchor.MiddleCenter, new Color(0.96f, 0.85f, 0.65f), FontStyle.Bold), new Color(0.96f, 0.85f, 0.65f));
+            Fit(UiFactory.AddText("Texto", history.transform, HistoryText, 36, C, new Vector2(0f, 0f), new Vector2(1680f, 640f), TextAnchor.MiddleCenter), 36);
             Styled(UiFactory.AddButton("Volver", history.transform, "Volver", C, new Vector2(0f, -400f), new Vector2(400f, 90f), menu.ShowMain));
 
             BuilderUtil.SetRef(menu, "mainPanel", main.gameObject);

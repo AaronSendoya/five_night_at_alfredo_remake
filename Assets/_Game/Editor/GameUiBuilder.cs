@@ -19,6 +19,7 @@ namespace Alfredo.EditorTools
         public RawImage staticOverlay;
         public Button camClose, skipCall;
         public ArcadeMinigame arcade;
+        public PaycheckScreen paycheck;
         public Button victoryNext, victoryMenu, overRetry, overMenu, pauseButton, pauseResume, pauseMenu;
     }
 
@@ -29,6 +30,7 @@ namespace Alfredo.EditorTools
 
         public static GameUi Build(Sprite white, PlayerController player, PlayerInteractor interactor, Flashlight flashlight, NightClock clock, AnimatronicDirector director, ZoneCamera zoneCam)
         {
+            UiSkin.EnsureFonts();
             var ui = new GameUi();
             var canvas = UiFactory.MakeCanvas("Interfaz").transform;
             var circle = BuilderUtil.GeneratedSprite("circulo", 128, true);
@@ -46,7 +48,11 @@ namespace Alfredo.EditorTools
             lost.raycastTarget = false;
             UiFactory.AddText("Texto", lost.transform, "SEÑAL PERDIDA", 70, C, Vector2.zero, new Vector2(900f, 120f), TextAnchor.MiddleCenter, UiFactory.MutedText);
             ui.signalLost = lost.gameObject;
-            ui.camClose = UiFactory.AddButton("Cerrar", monitor, "Cerrar monitor", BC, new Vector2(0f, 90f), new Vector2(380f, 110f), null, 40, UiFactory.Accent);
+            // Visor: cuatro esquinas finas sobre la imagen (no reciben toques ni tapan la cámara).
+            UiSkin.Viewfinder("Visor", monitor, 36f, new Color(UiSkin.Bone.r, UiSkin.Bone.g, UiSkin.Bone.b, 0.7f));
+            UiSkin.Title(ui.cameraName, UiSkin.Bone);
+            // Cerrar es el único botón sólido del monitor (placa roja): el resto son marcos huecos.
+            ui.camClose = UiSkin.Plate(UiFactory.AddButton("Cerrar", monitor, "Cerrar monitor", BC, new Vector2(0f, 90f), new Vector2(380f, 110f), null, 40, UiFactory.Accent), true);
             ui.mapHighlights = BuildMinimap(monitor, white, out ui.camButtons);
             monitor.gameObject.SetActive(false);
 
@@ -56,19 +62,21 @@ namespace Alfredo.EditorTools
             var hud = hudRt.gameObject.AddComponent<HudView>();
             var clockText = UiFactory.AddText("Reloj", hudRt, "12:00 AM", 64, TL, new Vector2(240f, -60f), new Vector2(420f, 80f), TextAnchor.MiddleLeft, null, FontStyle.Bold);
             var nightText = UiFactory.AddText("Noche", hudRt, "Noche 1", 34, TL, new Vector2(240f, -118f), new Vector2(420f, 44f), TextAnchor.MiddleLeft, UiFactory.MutedText);
-            var livesText = UiFactory.AddText("Vidas", hudRt, "Vidas: 3", 32, TL, new Vector2(240f, -160f), new Vector2(420f, 40f), TextAnchor.MiddleLeft);
+            // Vidas: corazones pixel art (13x12 px del dibujo a 3 unidades por píxel), uno por vida.
+            var livesHearts = UiFactory.Rect("Vidas", hudRt, TL, TL, new Vector2(240f, -160f), new Vector2(420f, 40f));
             var zoneText = UiFactory.AddText("Zona", hudRt, "", 28, TL, new Vector2(240f, -198f), new Vector2(420f, 36f), TextAnchor.MiddleLeft, UiFactory.MutedText);
             var stLabel = UiFactory.AddText("Resistencia", hudRt, "RESISTENCIA", 24, TL, new Vector2(240f, -244f), new Vector2(420f, 30f), TextAnchor.MiddleLeft, UiFactory.MutedText);
             var stFill = UiFactory.Bar("Barra resistencia", hudRt, TL, new Vector2(220f, -276f), new Vector2(380f, 22f), new Color(0.85f, 0.85f, 0.85f), white);
             var nzLabel = UiFactory.AddText("Ruido", hudRt, "RUIDO", 24, TL, new Vector2(240f, -398f), new Vector2(420f, 30f), TextAnchor.MiddleLeft, UiFactory.MutedText);
             var nzFill = UiFactory.Bar("Barra ruido", hudRt, TL, new Vector2(220f, -428f), new Vector2(380f, 22f), new Color(0.3f, 0.85f, 0.35f), white);
+            var lockText = UiFactory.AddText("Bloqueo escondites", hudRt, "", 24, TL, new Vector2(400f, -470f), new Vector2(330f, 32f), TextAnchor.MiddleLeft, new Color(1f, 0.7f, 0.3f), FontStyle.Bold);
             var batGroup = UiFactory.Rect("Bateria", hudRt, TL, TL, new Vector2(220f, -330f), new Vector2(380f, 70f));
             UiFactory.AddText("Etiqueta", batGroup, "BATERÍA", 24, new Vector2(0.5f, 1f), new Vector2(10f, -15f), new Vector2(400f, 30f), TextAnchor.MiddleLeft, UiFactory.MutedText);
             var batFill = UiFactory.Bar("Barra", batGroup, new Vector2(0.5f, 0f), new Vector2(0f, 14f), new Vector2(380f, 22f), new Color(0.95f, 0.85f, 0.4f), white);
 
             var powerText = UiFactory.AddText("Luz", hudRt, "Luz: normal", 34, TR, new Vector2(-300f, -55f), new Vector2(560f, 50f), TextAnchor.MiddleRight);
             var fusesText = UiFactory.AddText("Fusibles", hudRt, "Fusibles", 30, TR, new Vector2(-300f, -100f), new Vector2(560f, 44f), TextAnchor.MiddleRight, UiFactory.MutedText);
-            ui.pauseButton = RoundButton("Pausa", hudRt, TR, new Vector2(-75f, -175f), 96f, circle, BuilderUtil.UiSprite("icon_pausa"));
+            ui.pauseButton = RoundButton("Pausa", hudRt, TR, new Vector2(-75f, -175f), 96f, circle, UiSkin.Get("icon_pausa"));
 
             var messageText = UiFactory.AddText("Aviso", hudRt, "", 42, TC, new Vector2(0f, -150f), new Vector2(1500f, 70f), TextAnchor.MiddleCenter, new Color(1f, 0.85f, 0.4f), FontStyle.Bold);
             var airGroup = UiFactory.Rect("Aire", hudRt, TC, TC, new Vector2(0f, -240f), new Vector2(520f, 70f));
@@ -77,45 +85,58 @@ namespace Alfredo.EditorTools
 
             // Controles táctiles
             var controls = UiFactory.Stretch("Controles", hudRt);
-            var stickArea = UiFactory.Rect("Zona joystick", controls, Vector2.zero, new Vector2(0.45f, 0.7f), Vector2.zero, Vector2.zero);
+            // Zona de toque: mitad izquierda (el joystick se puede mover dentro del cuadrante inferior izquierdo).
+            var stickArea = UiFactory.Rect("Zona joystick", controls, Vector2.zero, new Vector2(0.5f, 0.7f), Vector2.zero, Vector2.zero);
             UiFactory.AddImage(stickArea, new Color(0f, 0f, 0f, 0f), true);
-            var stickBg = UiFactory.Rect("Base", stickArea, BL, BL, new Vector2(260f, 260f), new Vector2(260f, 260f));
-            UiFactory.AddImage(stickBg, new Color(1f, 1f, 1f, 0.12f), false, circle);
-            var knob = UiFactory.Rect("Palanca", stickBg, C, C, Vector2.zero, new Vector2(120f, 120f));
-            UiFactory.AddImage(knob, new Color(1f, 1f, 1f, 0.35f), false, circle);
+            // Joystick: placa de acero con un pozo octogonal y una perilla de goma (64 y 30 px del dibujo).
+            // Solo la imagen: la zona de toque, el radio y la zona muerta del joystick no cambian.
+            var stickBg = UiFactory.Rect("Base", stickArea, BL, BL, new Vector2(260f, 260f), new Vector2(64f * UiSkin.Px, 64f * UiSkin.Px));
+            UiSkin.AddPixel(stickBg, "joystick_base").color = new Color(1f, 1f, 1f, 0.78f);
+            var knob = UiFactory.Rect("Palanca", stickBg, C, C, Vector2.zero, new Vector2(30f * UiSkin.Px, 30f * UiSkin.Px));
+            UiSkin.AddPixel(knob, "joystick_perilla").color = new Color(1f, 1f, 1f, 0.95f);
             var joystick = stickArea.gameObject.AddComponent<VirtualJoystick>();
             BuilderUtil.SetRef(joystick, "background", stickBg);
             BuilderUtil.SetRef(joystick, "knob", knob);
 
             // Botones de acción redondos con íconos (abajo a la derecha, en arco alrededor de Usar).
-            var ring = UiFactory.Rect("Progreso", controls, BR, BR, new Vector2(-185f, 195f), new Vector2(222f, 222f));
-            var useProgress = UiFactory.AddImage(ring, new Color(0.85f, 0.2f, 0.2f, 0.95f), false, circle);
+            var ring = UiFactory.Rect("Progreso", controls, BR, BR, new Vector2(-185f, 195f), new Vector2(56f * UiSkin.Px, 56f * UiSkin.Px));
+            var useProgress = UiSkin.AddPixel(ring, "anillo_progreso");
+            useProgress.color = UiSkin.Amber;
             useProgress.type = Image.Type.Filled;
             useProgress.fillMethod = Image.FillMethod.Radial360;
             useProgress.fillOrigin = (int)Image.Origin360.Top;
             useProgress.fillClockwise = true;
             useProgress.fillAmount = 0f;
-            var useBtn = RoundTouch("Usar", controls, new Vector2(-185f, 195f), 192f, circle, BuilderUtil.UiSprite("icon_mano"), TouchAction.Interact, out var useBg, out var useIcon);
+            var useBtn = RoundTouch("Usar", controls, new Vector2(-185f, 195f), 192f, circle, UiSkin.Get("icon_mano"), TouchAction.Interact, out var useBg, out var useIcon);
             useProgress.transform.SetAsFirstSibling();
             var hint = UiFactory.Rect("Pista", controls, BR, BR, new Vector2(-770f, 110f), new Vector2(440f, 64f));
-            UiFactory.AddImage(hint, new Color(0f, 0f, 0f, 0.6f));
-            var useLabel = UiFactory.AddText("Texto", hint, "", 30, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(440f, 60f));
-            var run = RoundTouch("Correr", controls, new Vector2(-410f, 110f), 132f, circle, BuilderUtil.UiSprite("icon_correr"), TouchAction.Run, out var runBg, out var runIcon);
-            var crank = RoundTouch("Manivela", controls, new Vector2(-395f, 305f), 120f, circle, BuilderUtil.UiSprite("icon_manivela"), TouchAction.Crank, out var crankBg, out var crankIcon);
-            var flash = RoundTouch("Linterna", controls, new Vector2(-195f, 410f), 120f, circle, BuilderUtil.UiSprite("icon_linterna_encender"), TouchAction.Flashlight, out _, out var flashIcon);
+            UiSkin.AddPixel(hint, "etiqueta", 5);
+            var useLabel = UiFactory.AddText("Texto", hint, "", 30, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(420f, 60f), TextAnchor.MiddleCenter, UiSkin.Bone);
+            var run = RoundTouch("Correr", controls, new Vector2(-410f, 110f), 132f, circle, UiSkin.Get("icon_correr"), TouchAction.Run, out var runBg, out var runIcon);
+            var crank = RoundTouch("Manivela", controls, new Vector2(-395f, 305f), 120f, circle, UiSkin.Get("icon_manivela"), TouchAction.Crank, out var crankBg, out var crankIcon);
+            var flash = RoundTouch("Linterna", controls, new Vector2(-195f, 410f), 120f, circle, UiSkin.Get("icon_linterna_encender"), TouchAction.Flashlight, out _, out var flashIcon);
             var useRt = (RectTransform)useBtn.transform;
 
             BuilderUtil.SetRef(hud, "interactIcon", useIcon);
             BuilderUtil.SetRef(hud, "interactHint", hint.gameObject);
             BuilderUtil.SetRefs(hud, "interactIcons", new Object[]
             {
-                BuilderUtil.UiSprite("icon_mano"), BuilderUtil.UiSprite("icon_esconderse"), BuilderUtil.UiSprite("icon_salir"),
-                BuilderUtil.UiSprite("icon_telefono"), BuilderUtil.UiSprite("icon_camaras"), BuilderUtil.UiSprite("icon_fusible"),
-                BuilderUtil.UiSprite("icon_interruptor"), BuilderUtil.UiSprite("icon_ventilacion")
+                UiSkin.Get("icon_mano"), UiSkin.Get("icon_esconderse"), UiSkin.Get("icon_salir"),
+                UiSkin.Get("icon_telefono"), UiSkin.Get("icon_camaras"), UiSkin.Get("icon_fusible"),
+                UiSkin.Get("icon_interruptor"), UiSkin.Get("icon_ventilacion")
             });
             BuilderUtil.SetRef(hud, "flashlightIcon", flashIcon);
-            BuilderUtil.SetRef(hud, "flashTurnOnIcon", BuilderUtil.UiSprite("icon_linterna_encender"));
-            BuilderUtil.SetRef(hud, "flashTurnOffIcon", BuilderUtil.UiSprite("icon_linterna_apagar"));
+            BuilderUtil.SetRef(hud, "flashTurnOnIcon", UiSkin.Get("icon_linterna_encender"));
+            BuilderUtil.SetRef(hud, "flashTurnOffIcon", UiSkin.Get("icon_linterna_apagar"));
+            // Luces de estado (solo visuales): linterna encendida, corriendo / agotado, cargando, algo para usar.
+            BuilderUtil.SetRef(hud, "flashLed", flash.transform.Find("LED")?.GetComponent<Image>());
+            BuilderUtil.SetRef(hud, "runLed", run.transform.Find("LED")?.GetComponent<Image>());
+            BuilderUtil.SetRef(hud, "crankLed", crank.transform.Find("LED")?.GetComponent<Image>());
+            BuilderUtil.SetRef(hud, "useLed", useBtn.transform.Find("LED")?.GetComponent<Image>());
+            BuilderUtil.SetRef(hud, "ledOff", UiSkin.Get("led_apagado"));
+            BuilderUtil.SetRef(hud, "ledAmber", UiSkin.Get("led_ambar"));
+            BuilderUtil.SetRef(hud, "ledGreen", UiSkin.Get("led_verde"));
+            BuilderUtil.SetRef(hud, "ledRed", UiSkin.Get("led_rojo"));
             BuilderUtil.SetRef(hud, "runBackground", runBg);
             BuilderUtil.SetRef(hud, "runIcon", runIcon);
             BuilderUtil.SetRef(hud, "crankIcon", crankIcon);
@@ -129,7 +150,9 @@ namespace Alfredo.EditorTools
             BuilderUtil.SetRef(hud, "director", director);
             BuilderUtil.SetRef(hud, "clockText", clockText);
             BuilderUtil.SetRef(hud, "nightText", nightText);
-            BuilderUtil.SetRef(hud, "livesText", livesText);
+            BuilderUtil.SetRef(hud, "livesHearts", livesHearts);
+            BuilderUtil.SetRef(hud, "heartSprite", UiSkin.Get("corazon"));
+            BuilderUtil.SetValue(hud, "heartSize", p => p.vector2Value = new Vector2(13f * 3f, 12f * 3f));
             BuilderUtil.SetRef(hud, "fusesText", fusesText);
             BuilderUtil.SetRef(hud, "powerText", powerText);
             BuilderUtil.SetRef(hud, "messageText", messageText);
@@ -142,6 +165,7 @@ namespace Alfredo.EditorTools
             BuilderUtil.SetRef(hud, "batteryFill", batFill);
             BuilderUtil.SetRef(hud, "batteryGroup", batGroup.gameObject);
             BuilderUtil.SetRef(hud, "airFill", airFill);
+            BuilderUtil.SetRef(hud, "lockText", lockText);
             BuilderUtil.SetRef(hud, "airGroup", airGroup.gameObject);
             BuilderUtil.SetRef(hud, "controlsRoot", controls.gameObject);
             BuilderUtil.SetRef(hud, "interactButton", useRt.gameObject);
@@ -168,8 +192,11 @@ namespace Alfredo.EditorTools
             // ---------- Ventilaciones: el mapa del monitor; solo se tocan las salas con rejilla ----------
             var ventRoot = UiFactory.Stretch("Ventilaciones", canvas);
             UiFactory.AddImage(ventRoot, new Color(0.02f, 0.05f, 0.08f, 0.86f), true);
-            UiFactory.AddText("Titulo", ventRoot, "VENTILACIONES", 58, TC, new Vector2(0f, -70f), new Vector2(1000f, 76f), TextAnchor.MiddleCenter, new Color(0.6f, 0.85f, 1f), FontStyle.Bold);
-            UiFactory.AddText("Ayuda", ventRoot, "Toca una sala con rejilla para salir por ahí", 32, TC, new Vector2(0f, -130f), new Vector2(1300f, 44f), TextAnchor.MiddleCenter, UiFactory.MutedText);
+            UiSkin.Console("Consola", ventRoot, C, Vector2.zero, new Vector2(1880f, 1060f));
+            UiSkin.Title(UiFactory.AddText("Titulo", ventRoot, "VENTILACIONES", 58, TC, new Vector2(0f, -90f), new Vector2(1000f, 76f), TextAnchor.MiddleCenter, new Color(0.6f, 0.85f, 1f), FontStyle.Bold), new Color(0.6f, 0.85f, 1f));
+            UiSkin.Hazard("Franja izquierda", ventRoot, TC, new Vector2(-560f, -90f), new Vector2(160f, 24f));
+            UiSkin.Hazard("Franja derecha", ventRoot, TC, new Vector2(560f, -90f), new Vector2(160f, 24f));
+            UiFactory.AddText("Ayuda", ventRoot, "Toca una sala con rejilla para salir por ahí", 32, TC, new Vector2(0f, -146f), new Vector2(1300f, 44f), TextAnchor.MiddleCenter, UiFactory.MutedText);
             var vent = ventRoot.gameObject.AddComponent<VentView>();
             BuildVentMap(ventRoot, white, vent, out var ventNames, out var ventButtons, out var ventMarkers);
             // aire (izquierda)
@@ -177,9 +204,9 @@ namespace Alfredo.EditorTools
             var ventAir = UiFactory.Bar("Barra de aire", ventRoot, C, new Vector2(-640f, 20f), new Vector2(300f, 30f), new Color(0.55f, 0.85f, 1f), white);
             UiFactory.AddText("Aviso", ventRoot, "Si se acaba, sales\nsin aliento", 28, C, new Vector2(-640f, -50f), new Vector2(320f, 90f), TextAnchor.MiddleCenter, UiFactory.MutedText);
             // salir por la misma rejilla (derecha)
-            var exitHere = RoundButton("Salir aqui", ventRoot, C, new Vector2(640f, 30f), 170f, circle, BuilderUtil.UiSprite("icon_salir"));
+            var exitHere = RoundButton("Salir aqui", ventRoot, C, new Vector2(640f, 30f), 170f, circle, UiSkin.Get("icon_salir"));
             UnityEventTools.AddPersistentListener(exitHere.onClick, vent.ExitHere);
-            UiFactory.AddText("Texto", exitHere.transform, "Salir aquí", 32, new Vector2(0.5f, 0f), new Vector2(0f, -40f), new Vector2(300f, 44f), TextAnchor.MiddleCenter, null, FontStyle.Bold);
+            UiSkin.Title(UiFactory.AddText("Texto", exitHere.transform, "Salir aquí", 32, new Vector2(0.5f, 0f), new Vector2(0f, -40f), new Vector2(300f, 44f), TextAnchor.MiddleCenter, null, FontStyle.Bold), UiSkin.Bone);
             BuilderUtil.SetRef(vent, "panel", ventRoot.gameObject);
             BuilderUtil.SetValue(vent, "roomNames", p =>
             {
@@ -189,6 +216,9 @@ namespace Alfredo.EditorTools
             BuilderUtil.SetRefs(vent, "roomButtons", ventButtons);
             BuilderUtil.SetRefs(vent, "hereMarkers", ventMarkers);
             BuilderUtil.SetRef(vent, "airFill", ventAir);
+            BuilderUtil.SetRef(vent, "frameSprite", UiSkin.Get("marco_seleccion", 5));
+            BuilderUtil.SetRef(vent, "plateSprite", UiSkin.Get("etiqueta", 5));
+            BuilderUtil.SetRef(vent, "ledSprite", UiSkin.Get("led_rojo"));
             // VentView se oculta solo en su Awake (necesita estar activo al cargar para suscribirse).
 
             // ---------- Minijuego de la máquina del arcade ----------
@@ -196,9 +226,10 @@ namespace Alfredo.EditorTools
 
             // ---------- Subtítulos de la llamada ----------
             var sub = UiFactory.Rect("Subtitulos", canvas, TC, TC, new Vector2(0f, -340f), new Vector2(1500f, 110f));
-            UiFactory.AddImage(sub, new Color(0f, 0f, 0f, 0.7f));
-            ui.subtitleText = UiFactory.AddText("Texto", sub, "", 36, C, Vector2.zero, new Vector2(1460f, 100f));
-            ui.skipCall = UiFactory.AddButton("Saltar llamada", sub, "Colgar", new Vector2(0.5f, 0f), new Vector2(0f, -50f), new Vector2(360f, 70f), null, 30);
+            // Aviso de llamada: placa-rótulo de chapa (la misma que la pista de "Usar") y botón Colgar en rojo.
+            UiSkin.AddPixel(sub, "etiqueta", 5).color = new Color(1f, 1f, 1f, 0.94f);
+            ui.subtitleText = UiFactory.AddText("Texto", sub, "", 36, C, Vector2.zero, new Vector2(1460f, 100f), TextAnchor.MiddleCenter, UiSkin.Bone);
+            ui.skipCall = UiSkin.Plate(UiFactory.AddButton("Saltar llamada", sub, "Colgar", new Vector2(0.5f, 0f), new Vector2(0f, -50f), new Vector2(360f, 70f), null, 30), true);
             ui.subtitlePanel = sub.gameObject;
 
             // ---------- Pantallas ----------
@@ -213,33 +244,64 @@ namespace Alfredo.EditorTools
             var tutorial = BuildTutorial(screensRt);
 
             var jump = UiFactory.FullPanel("Susto", screensRt, Color.black);
-            var jumpImgRt = UiFactory.Rect("Animatronico", jump.transform, C, C, Vector2.zero, new Vector2(1000f, 1000f));
+            // Primer plano: la imagen ocupa toda la pantalla (los cuadros sp_susto_* ya vienen en 16:9 con fondo negro).
+            var jumpImgRt = UiFactory.Stretch("Animatronico", jump.transform);
             var jumpImg = UiFactory.AddImage(jumpImgRt, Color.white);
+            var noiseRt = UiFactory.Stretch("Estatica", jump.transform);
+            var noise = noiseRt.gameObject.AddComponent<RawImage>();
+            noise.color = new Color(1f, 1f, 1f, 0f);
+            noise.raycastTarget = false;
+            var jumpLine = UiFactory.AddText("Frase", jump.transform, "", 40, new Vector2(0.5f, 0f), new Vector2(0f, 90f), new Vector2(1700f, 110f), TextAnchor.MiddleCenter, new Color(0.9f, 0.85f, 0.8f), FontStyle.Italic);
             var flashImg = UiFactory.FullPanel("Destello", jump.transform, new Color(0.6f, 0f, 0f, 0f));
             flashImg.raycastTarget = false;
+            var jumpFx = jump.gameObject.AddComponent<JumpscareFx>();
+            BuilderUtil.SetRef(jumpFx, "panel", jump.gameObject);
+            BuilderUtil.SetRef(jumpFx, "face", jumpImg);
+            BuilderUtil.SetRef(jumpFx, "flash", flashImg);
+            BuilderUtil.SetRef(jumpFx, "staticNoise", noise);
+            BuilderUtil.SetRef(jumpFx, "subtitle", jumpLine);
 
             var victory = UiFactory.FullPanel("Victoria", screensRt, new Color(0.03f, 0.03f, 0.04f, 0.96f));
             var confettiRt = UiFactory.Stretch("Confeti", victory.transform);
             var confetti = confettiRt.gameObject.AddComponent<ConfettiView>();
-            UiFactory.AddText("Hora", victory.transform, "6:00 AM", 150, C, new Vector2(0f, 200f), new Vector2(1200f, 180f), TextAnchor.MiddleCenter, null, FontStyle.Bold);
-            var victoryDetail = UiFactory.AddText("Detalle", victory.transform, "", 46, C, new Vector2(0f, 50f), new Vector2(1400f, 70f));
-            ui.victoryNext = UiFactory.AddButton("Siguiente noche", victory.transform, "Siguiente noche", C, new Vector2(-240f, -150f), new Vector2(440f, 110f), null, 40, UiFactory.Accent);
-            ui.victoryMenu = UiFactory.AddButton("Menu", victory.transform, "Menú", C, new Vector2(240f, -150f), new Vector2(440f, 110f), null);
+            // Fin de turno superado: consola con el reloj grande (el confeti queda por encima, como antes).
+            UiSkin.Console("Consola", victory.transform, C, new Vector2(0f, 30f), new Vector2(1240f, 660f));
+            UiSkin.Title(UiFactory.AddText("Hora", victory.transform, "6:00 AM", 150, C, new Vector2(0f, 200f), new Vector2(1200f, 180f), TextAnchor.MiddleCenter, null, FontStyle.Bold), UiSkin.Bone);
+            UiSkin.Hazard("Franja", victory.transform, C, new Vector2(0f, 108f), new Vector2(720f, 20f));
+            var victoryDetail = UiFactory.AddText("Detalle", victory.transform, "", 46, C, new Vector2(0f, 50f), new Vector2(1100f, 70f), TextAnchor.MiddleCenter, UiSkin.Bone);
+            victoryDetail.resizeTextForBestFit = true; victoryDetail.resizeTextMinSize = 28; victoryDetail.resizeTextMaxSize = 46;
+            ui.victoryNext = UiSkin.Plate(UiFactory.AddButton("Siguiente noche", victory.transform, "Siguiente noche", C, new Vector2(-240f, -150f), new Vector2(440f, 110f), null, 40, UiFactory.Accent), true);
+            ui.victoryMenu = UiSkin.Plate(UiFactory.AddButton("Menu", victory.transform, "Menú", C, new Vector2(240f, -150f), new Vector2(440f, 110f), null));
 
             var over = UiFactory.FullPanel("Derrota", screensRt, new Color(0.03f, 0.03f, 0.04f, 0.97f));
-            UiFactory.AddText("Titulo", over.transform, "FIN DEL TURNO", 110, C, new Vector2(0f, 190f), new Vector2(1400f, 150f), TextAnchor.MiddleCenter, UiFactory.Accent, FontStyle.Bold);
-            var overDetail = UiFactory.AddText("Detalle", over.transform, "", 44, C, new Vector2(0f, 90f), new Vector2(1500f, 70f));
+            // Fin del turno: consola de alarma con franjas de peligro arriba.
+            UiSkin.Console("Consola", over.transform, C, new Vector2(0f, 20f), new Vector2(1640f, 720f));
+            UiSkin.Hazard("Franja izquierda", over.transform, C, new Vector2(-640f, 190f), new Vector2(180f, 28f));
+            UiSkin.Hazard("Franja derecha", over.transform, C, new Vector2(640f, 190f), new Vector2(180f, 28f));
+            UiSkin.Title(UiFactory.AddText("Titulo", over.transform, "FIN DEL TURNO", 110, C, new Vector2(0f, 190f), new Vector2(1000f, 150f), TextAnchor.MiddleCenter, UiFactory.Accent, FontStyle.Bold), UiSkin.AlarmRed, new Color(0.12f, 0.02f, 0.02f, 0.95f));
+            var overDetail = UiFactory.AddText("Detalle", over.transform, "", 44, C, new Vector2(0f, 90f), new Vector2(1500f, 70f), TextAnchor.MiddleCenter, UiSkin.Bone);
             var overTip = UiFactory.AddText("Consejo", over.transform, "", 32, C, new Vector2(0f, -20f), new Vector2(1500f, 130f), TextAnchor.MiddleCenter, new Color(1f, 0.8f, 0.35f));
-            ui.overRetry = UiFactory.AddButton("Reintentar", over.transform, "Reintentar la noche", C, new Vector2(-260f, -190f), new Vector2(480f, 110f), null, 40, UiFactory.Accent);
-            ui.overMenu = UiFactory.AddButton("Menu", over.transform, "Menú", C, new Vector2(260f, -190f), new Vector2(480f, 110f), null);
+            ui.overRetry = UiSkin.Plate(UiFactory.AddButton("Reintentar", over.transform, "Reintentar la noche", C, new Vector2(-260f, -190f), new Vector2(480f, 110f), null, 40, UiFactory.Accent), true);
+            ui.overMenu = UiSkin.Plate(UiFactory.AddButton("Menu", over.transform, "Menú", C, new Vector2(260f, -190f), new Vector2(480f, 110f), null));
 
-            var pause = UiFactory.FullPanel("Pausa", screensRt, new Color(0f, 0f, 0f, 0.85f));
-            UiFactory.AddText("Titulo", pause.transform, "PAUSA", 96, C, new Vector2(0f, 240f), new Vector2(900f, 130f), TextAnchor.MiddleCenter, null, FontStyle.Bold);
-            ui.pauseResume = UiFactory.AddButton("Continuar", pause.transform, "Continuar", C, new Vector2(0f, 80f), new Vector2(480f, 110f), null, 40, UiFactory.Accent);
-            var pauseControls = UiFactory.AddButton("Controles", pause.transform, "Controles", C, new Vector2(0f, -55f), new Vector2(480f, 110f), null);
-            ui.pauseMenu = UiFactory.AddButton("Menu", pause.transform, "Salir al menú", C, new Vector2(0f, -190f), new Vector2(480f, 110f), null);
+            // Pausa: panel de control de emergencia (consola con franjas de peligro). Mismos botones, textos y eventos.
+            var pause = UiFactory.FullPanel("Pausa", screensRt, UiSkin.Veil);
+            UiSkin.Console("Consola", pause.transform, C, new Vector2(0f, 25f), new Vector2(640f, 660f));
+            UiSkin.Title(UiFactory.AddText("Titulo", pause.transform, "PAUSA", 96, C, new Vector2(0f, 240f), new Vector2(900f, 130f), TextAnchor.MiddleCenter, null, FontStyle.Bold), UiSkin.Bone);
+            UiSkin.Hazard("Franja izquierda", pause.transform, C, new Vector2(-200f, 240f), new Vector2(96f, 32f));
+            UiSkin.Hazard("Franja derecha", pause.transform, C, new Vector2(200f, 240f), new Vector2(96f, 32f));
+            ui.pauseResume = UiSkin.Plate(UiFactory.AddButton("Continuar", pause.transform, "Continuar", C, new Vector2(0f, 80f), new Vector2(480f, 110f), null, 40, UiFactory.Accent), true);
+            var pauseControls = UiSkin.Plate(UiFactory.AddButton("Controles", pause.transform, "Controles", C, new Vector2(0f, -55f), new Vector2(480f, 110f), null));
+            ui.pauseMenu = UiSkin.Plate(UiFactory.AddButton("Menu", pause.transform, "Salir al menú", C, new Vector2(0f, -190f), new Vector2(480f, 110f), null));
             var controlsEditor = pause.gameObject.AddComponent<ControlsEditor>();
             BuilderUtil.SetRef(controlsEditor, "pausePanel", pause.gameObject);
+            BuilderUtil.SetRef(controlsEditor, "consoleFrame", UiSkin.Get("marco_consola", 12));
+            BuilderUtil.SetRef(controlsEditor, "plate", UiSkin.Get("placa_normal", 5));
+            BuilderUtil.SetRef(controlsEditor, "plateHighlighted", UiSkin.Get("placa_resaltada", 5));
+            BuilderUtil.SetRef(controlsEditor, "platePressed", UiSkin.Get("placa_presionada", 5));
+            BuilderUtil.SetRef(controlsEditor, "alertPlate", UiSkin.Get("placa_alerta", 5));
+            BuilderUtil.SetRef(controlsEditor, "alertHighlighted", UiSkin.Get("placa_alerta_resaltada", 5));
+            BuilderUtil.SetRef(controlsEditor, "alertPressed", UiSkin.Get("placa_alerta_presionada", 5));
             UnityEventTools.AddPersistentListener(pauseControls.onClick, controlsEditor.Open);
 
             BuilderUtil.SetRef(ui.screens, "introPanel", intro.gameObject);
@@ -248,6 +310,7 @@ namespace Alfredo.EditorTools
             BuilderUtil.SetRef(ui.screens, "jumpscarePanel", jump.gameObject);
             BuilderUtil.SetRef(ui.screens, "jumpscareImage", jumpImg);
             BuilderUtil.SetRef(ui.screens, "jumpscareFlash", flashImg);
+            BuilderUtil.SetRef(ui.screens, "jumpscareFx", jumpFx);
             BuilderUtil.SetRef(ui.screens, "victoryPanel", victory.gameObject);
             BuilderUtil.SetRef(ui.screens, "victoryDetail", victoryDetail);
             BuilderUtil.SetRef(ui.screens, "nextNightButton", ui.victoryNext.gameObject);
@@ -257,6 +320,8 @@ namespace Alfredo.EditorTools
             BuilderUtil.SetRef(ui.screens, "gameOverTip", overTip);
             BuilderUtil.SetRef(ui.screens, "pausePanel", pause.gameObject);
             BuilderUtil.SetRef(ui.screens, "pauseButton", ui.pauseButton.gameObject);
+            // Cheque de pago (fin de la noche 6): encima de todas las pantallas.
+            ui.paycheck = PaycheckBuilder.Build(screensRt);
 
             // ---------- Susto de Shadow Alfredo ----------
             var scr = UiFactory.Stretch("Shadow Alfredo", canvas);
@@ -367,6 +432,9 @@ namespace Alfredo.EditorTools
         {
             var root = UiFactory.FullPanel("Minijuego arcade", canvas, new Color(0.01f, 0.01f, 0.02f, 0.96f));
             var game = root.gameObject.AddComponent<ArcadeMinigame>();
+            foreach (var (field, file) in new[] { ("startClip", "arcade_inicio"), ("pickupClip", "arcade_pizza"), ("missClip", "arcade_falla"),
+                                                  ("winClip", "arcade_victoria"), ("loseClip", "arcade_derrota"), ("musicClip", "arcade_musica") })
+                BuilderUtil.SetRef(game, field, UnityEditor.AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/_Game/Audio/" + file + ".wav"));
             var screen = UiFactory.Rect("Pantalla", root.transform, C, C, new Vector2(0f, -20f), new Vector2(1240f, 930f));
             UiFactory.AddImage(screen, new Color(0.9f, 0.3f, 0.6f, 0.6f));   // marco de neón
             var inner = UiFactory.Rect("Juego", screen, C, C, Vector2.zero, new Vector2(1224f, 914f));
@@ -400,30 +468,69 @@ namespace Alfredo.EditorTools
         }
 
         static readonly Color RoundIdle = new Color(0.1f, 0.1f, 0.11f, 0.8f);
+        /// <summary>Tinte de la tapa en reposo (el mismo que usa HudView): acero gris.</summary>
+        static readonly Color CapIdle = new Color(0.44f, 0.45f, 0.46f, 0.92f);
 
-        /// <summary>Botón táctil redondo con ícono.</summary>
+        /// <summary>
+        /// Botón táctil como botón físico de maquinaria: carcasa de acero con remaches, tapa hundible (la tiñe HudView
+        /// según el estado), ícono en pixel art y un LED de estado. La raíz conserva su tamaño, su posición y el
+        /// TouchButton: el área de toque y el comportamiento son los mismos de antes.
+        /// </summary>
         static GameObject RoundTouch(string name, Transform parent, Vector2 pos, float size, Sprite circle, Sprite icon, TouchAction action, out Image background, out Image iconImage)
         {
             var rt = UiFactory.Rect(name, parent, BR, BR, pos, new Vector2(size, size));
-            UiFactory.AddImage(rt, new Color(0.93f, 0.9f, 0.85f, 0.3f), true, circle);
-            var fill = UiFactory.Rect("Fondo", rt, C, C, Vector2.zero, new Vector2(size - 6f, size - 6f));
-            background = UiFactory.AddImage(fill, RoundIdle, false, circle);
-            var iconRt = UiFactory.Rect("Icono", rt, C, C, Vector2.zero, new Vector2(size * 0.58f, size * 0.58f));
+            string kind = size >= 180f ? "grande" : size >= 128f ? "media" : "chica";
+            var housingSprite = UiSkin.Get("carcasa_" + kind);
+            // Raíz: área de toque invisible (y la silueta que usa el editor de controles para resaltarlo).
+            UiSkin.Pixel(UiFactory.AddImage(rt, new Color(1f, 1f, 1f, 0f), true), housingSprite);
+            var housing = UiFactory.Rect("Carcasa", rt, C, C, Vector2.zero, UiSkin.Size(housingSprite));
+            UiSkin.AddPixel(housing, "carcasa_" + kind).color = new Color(1f, 1f, 1f, 0.88f);
+            var capSprite = UiSkin.Get("tapa_" + kind);
+            var capRt = UiFactory.Rect("Fondo", rt, C, C, Vector2.zero, UiSkin.Size(capSprite));
+            background = UiSkin.AddPixel(capRt, "tapa_" + kind);
+            background.color = CapIdle;
+            float iconScale = kind == "grande" ? 5f : UiSkin.Px;
+            var iconRt = UiFactory.Rect("Icono", rt, C, C, Vector2.zero, UiSkin.Size(icon, iconScale));
             iconImage = UiFactory.AddImage(iconRt, Color.white, false, icon);
-            iconImage.preserveAspect = true;
+            iconImage.pixelsPerUnitMultiplier = 1f;
+            var led = UiFactory.Rect("LED", rt, C, C, new Vector2(housing.sizeDelta.x * 0.5f - 7f * UiSkin.Px, housing.sizeDelta.y * 0.5f - 7f * UiSkin.Px), new Vector2(6f * UiSkin.Px, 6f * UiSkin.Px));
+            UiSkin.AddPixel(led, "led_apagado");
+            var press = rt.gameObject.AddComponent<PressFeedback>();
+            BuilderUtil.SetRef(press, "cap", background);
+            BuilderUtil.SetRef(press, "normalSprite", capSprite);
+            BuilderUtil.SetRef(press, "pressedSprite", UiSkin.Get("tapa_" + kind + "_presionada"));
+            BuilderUtil.SetRef(press, "icon", iconRt);
             SetAction(rt.gameObject.AddComponent<TouchButton>(), action);
             return rt.gameObject;
         }
 
-        /// <summary>Botón normal (clic) redondo con ícono, como Pausa.</summary>
+        /// <summary>Botón normal (clic) como botón físico pequeño, como Pausa. Mismo tamaño y mismo evento de antes.</summary>
         static Button RoundButton(string name, Transform parent, Vector2 anchor, Vector2 pos, float size, Sprite circle, Sprite icon)
         {
             var rt = UiFactory.Rect(name, parent, anchor, anchor, pos, new Vector2(size, size));
-            var bg = UiFactory.AddImage(rt, RoundIdle, true, circle);
+            var hit = UiFactory.AddImage(rt, new Color(1f, 1f, 1f, 0f), true);
+            var housing = UiFactory.Rect("Carcasa", rt, C, C, Vector2.zero, UiSkin.Size(UiSkin.Get("carcasa_mini")));
+            UiSkin.AddPixel(housing, "carcasa_mini").color = new Color(1f, 1f, 1f, 0.88f);
+            var capSprite = UiSkin.Get("tapa_mini");
+            var capRt = UiFactory.Rect("Tapa", rt, C, C, Vector2.zero, UiSkin.Size(capSprite));
+            var cap = UiSkin.AddPixel(capRt, "tapa_mini");
+            cap.color = Color.white;
             var b = rt.gameObject.AddComponent<Button>();
-            b.targetGraphic = bg;
-            var iconRt = UiFactory.Rect("Icono", rt, C, C, Vector2.zero, new Vector2(size * 0.5f, size * 0.5f));
-            UiFactory.AddImage(iconRt, Color.white, false, icon).preserveAspect = true;
+            b.targetGraphic = cap;
+            var colors = b.colors;
+            colors.normalColor = CapIdle;
+            colors.highlightedColor = new Color(0.56f, 0.57f, 0.58f, 0.95f);
+            colors.pressedColor = new Color(0.86f, 0.62f, 0.25f, 1f);
+            colors.selectedColor = CapIdle;
+            b.colors = colors;
+            var iconRt = UiFactory.Rect("Icono", rt, C, C, Vector2.zero, UiSkin.Size(icon, 3f));
+            var img = UiFactory.AddImage(iconRt, Color.white, false, icon);
+            var press = rt.gameObject.AddComponent<PressFeedback>();
+            BuilderUtil.SetRef(press, "cap", cap);
+            BuilderUtil.SetRef(press, "normalSprite", capSprite);
+            BuilderUtil.SetRef(press, "pressedSprite", UiSkin.Get("tapa_mini_presionada"));
+            BuilderUtil.SetRef(press, "icon", iconRt);
+            BuilderUtil.SetValue(press, "iconDrop", p => p.floatValue = 3f);
             return b;
         }
 
@@ -467,7 +574,7 @@ namespace Alfredo.EditorTools
             var mapSprite = BuilderUtil.UiSprite("minimapa");
             Vector2 size = mapSprite != null ? new Vector2(mapSprite.rect.width, mapSprite.rect.height) * MapUi : new Vector2(343f, 372f);
             var root = UiFactory.Rect("Minimapa", monitor, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-50f - size.x / 2f, 20f), size);
-            UiFactory.AddText("Titulo", root, "MAPA", 26, new Vector2(0.5f, 1f), new Vector2(0f, 22f), new Vector2(300f, 36f), TextAnchor.MiddleCenter, UiFactory.MutedText, FontStyle.Bold);
+            UiSkin.Title(UiFactory.AddText("Titulo", root, "MAPA", 26, new Vector2(0.5f, 1f), new Vector2(0f, 22f), new Vector2(300f, 36f), TextAnchor.MiddleCenter, UiFactory.MutedText, FontStyle.Bold), UiSkin.BoneMuted);
             var content = UiFactory.Rect("Contenido", root, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(size.x / 2f, -size.y / 2f), size);
             var highlightsRoot = UiFactory.Rect("Resaltados", content, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
             UiFactory.AddImage(content, Color.white, false, mapSprite);
@@ -489,25 +596,19 @@ namespace Alfredo.EditorTools
                 {
                     UiFactory.AddText("Cam " + z.name, content, CameraRooms[cam].label, 15, new Vector2(0f, 1f), center + new Vector2(0f, sub), new Vector2(w, 22f), TextAnchor.MiddleCenter, UiFactory.MutedText);
                     var hl = UiFactory.Rect("Resaltado " + z.name, highlightsRoot, new Vector2(0f, 1f), new Vector2(0f, 1f), center, new Vector2(w - 14f, h - 14f));
-                    UiFactory.AddImage(hl, new Color(0.85f, 0.15f, 0.15f, 0.35f), false, white);
+                    // Cámara activa: marco doble rojo con un velo muy suave (antes, un relleno rojo que tapaba el plano).
+                    UiSkin.AddPixel(hl, "marco_seleccion", 5).color = new Color(UiSkin.AlarmRed.r, UiSkin.AlarmRed.g, UiSkin.AlarmRed.b, 0.95f);
                     hl.gameObject.SetActive(cam == 0);
                     highlights[cam] = hl.gameObject;
 
-                    // Zona táctil: toda la sala del minimapa; el destello blanco al pulsar confirma el toque.
+                    // Zona táctil: toda la sala del minimapa. Botón hueco (solo un marco fino, centro transparente)
+                    // para no tapar el plano; al apretarlo el marco se pone ámbar y confirma el toque.
                     var hit = UiFactory.Rect("Toque " + z.name, content, new Vector2(0f, 1f), new Vector2(0f, 1f), center, new Vector2(w, h));
                     var hitImg = UiFactory.AddImage(hit, Color.white, true, white);
                     hitImg.canvasRenderer.cullTransparentMesh = false;   // si no, un gráfico transparente no recibe toques
                     var btn = hit.gameObject.AddComponent<Button>();
                     btn.targetGraphic = hitImg;
-                    btn.transition = Selectable.Transition.ColorTint;
-                    var cb = btn.colors;
-                    cb.normalColor = new Color(1f, 1f, 1f, 0f);
-                    cb.highlightedColor = new Color(1f, 1f, 1f, 0.10f);
-                    cb.pressedColor = new Color(1f, 1f, 1f, 0.28f);
-                    cb.selectedColor = new Color(1f, 1f, 1f, 0f);
-                    cb.disabledColor = new Color(1f, 1f, 1f, 0f);
-                    cb.fadeDuration = 0.05f;
-                    btn.colors = cb;
+                    UiSkin.Hollow(btn, UiSkin.Bone);
                     var nav = btn.navigation; nav.mode = Navigation.Mode.None; btn.navigation = nav;
                     camButtons[cam] = btn;
                 }
@@ -551,17 +652,19 @@ namespace Alfredo.EditorTools
                     continue;
                 }
                 var here = UiFactory.Rect("Estas aqui", box, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
-                UiFactory.AddImage(here, new Color(0.85f, 0.15f, 0.15f, 0.55f), false, white);
+                UiSkin.AddPixel(here, "marco_seleccion", 5).color = UiSkin.AlarmRed;
                 UiFactory.AddText("Texto", here, "ESTÁS AQUÍ", 17, new Vector2(0.5f, 0f), new Vector2(0f, 16f), new Vector2(w, 24f), TextAnchor.MiddleCenter, Color.white, FontStyle.Bold);
                 here.gameObject.SetActive(false);
+                // Rejilla disponible: marco doble azul con un velo suave (mismos estados que antes, con forma de pieza).
                 var img = UiFactory.AddImage(box, Color.white, true, white);
+                UiSkin.Pixel(img, UiSkin.Get("marco_seleccion", 5), true);
                 img.canvasRenderer.cullTransparentMesh = false;
                 var btn = box.gameObject.AddComponent<Button>();
                 btn.targetGraphic = img;
                 var cb = btn.colors;
-                cb.normalColor = new Color(0.35f, 0.75f, 1f, 0.22f);
-                cb.highlightedColor = new Color(0.35f, 0.75f, 1f, 0.35f);
-                cb.pressedColor = new Color(0.6f, 0.9f, 1f, 0.6f);
+                cb.normalColor = new Color(0.35f, 0.75f, 1f, 0.75f);
+                cb.highlightedColor = new Color(0.5f, 0.85f, 1f, 0.95f);
+                cb.pressedColor = UiSkin.Amber;
                 cb.selectedColor = cb.normalColor;
                 cb.disabledColor = new Color(0f, 0f, 0f, 0f);
                 btn.colors = cb;

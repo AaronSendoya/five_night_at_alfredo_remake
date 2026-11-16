@@ -27,12 +27,13 @@ namespace Alfredo
         public void Setup(NightConfig config, PlayerController p)
         {
             interval = config.fuseSpawnSeconds;
+            if (config.maxFusesOnMap > 0) maxOnMap = config.maxFusesOnMap;   // noche 5 en adelante: 5
             player = p;
             timer = interval * 0.5f; // el primer repuesto aparece antes
             excludedZones.Clear();
             if (config.fuseExcludedZones != null)
                 foreach (var z in config.fuseExcludedZones) excludedZones.Add(z);
-            Log($"Noche {config.night}: cada {interval} s, zonas sin fusibles: {(excludedZones.Count == 0 ? "ninguna" : string.Join(", ", excludedZones))}");
+            Log($"Noche {config.night}: cada {interval} s, máximo {maxOnMap} en el mapa, zonas sin fusibles: {(excludedZones.Count == 0 ? "ninguna" : string.Join(", ", excludedZones))}");
         }
 
         void Update()

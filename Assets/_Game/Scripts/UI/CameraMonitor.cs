@@ -6,9 +6,11 @@ namespace Alfredo
     /// <summary>
     /// Monitor de cámaras del PC de la oficina (obj_pc_trigger + obj_sistema_camaras).
     /// Vista limpia de monitor antiguo: sin el HUD del jugador, con líneas de barrido, viñeta y un tinte
-    /// frío; la cámara barre la sala despacio de izquierda a derecha. La estática NO es constante:
-    /// aparecen ráfagas cortas de ruido y distorsión cada pocos segundos (y al cambiar de cámara).
-    /// Sin luz el monitor no funciona.
+    /// frío; la cámara barre la sala con un motor (acelera, frena y se detiene en cada extremo) y al cambiar de
+    /// cámara reenfoca. La distorsión solo aparece cuando hay un animatrónico en la sala que se está viendo:
+    /// más seguida y fuerte si se está moviendo. Sin nadie, la imagen queda limpia.
+    /// El monitor funciona con 2 fusibles o más. Sin luz en el edificio (2 fusibles) la imagen pasa a visión
+    /// nocturna; con el interruptor general bajado o con 1 fusible no funciona.
     /// </summary>
     public class CameraMonitor : Interactable
     {
@@ -22,7 +24,10 @@ namespace Alfredo
         [SerializeField] string[] cameraZones = { "Comedor", "Mantenimiento", "Cocina", "Arcade", "Almacen", "Escenario", "Cuarto secreto" };
         [Tooltip("HUD del jugador (reloj, vidas, barras...): se oculta mientras se mira el monitor")]
         [SerializeField] CanvasGroup hudGroup;
-        [SerializeField] Vector2 burstEverySeconds = new Vector2(5f, 11f);
+        [Tooltip("Cada cuánto hay interferencia con un animatrónico quieto en la sala")]
+        [SerializeField] Vector2 burstEverySeconds = new Vector2(2.5f, 5f);
+        [Tooltip("Cada cuánto hay interferencia si el animatrónico se está moviendo")]
+        [SerializeField] Vector2 burstEveryMoving = new Vector2(0.9f, 2.2f);
         [SerializeField] Vector2 burstSeconds = new Vector2(0.15f, 0.45f);
 
         /// <summary>Hay un monitor abierto: la iluminación sube para que las salas oscuras se vean en cámara.</summary>
@@ -35,6 +40,12 @@ namespace Alfredo
         RawImage bandImage, scan;
         Text stamp;
         NightClock clock;
+        AnimatronicDirector director;
+        int presence;          // 0 nadie, 1 alguien quieto, 2 alguien moviéndose en la sala que se ve
+        float presenceScan;
+        bool switchBurst;      // la ráfaga corta del cambio de cámara (no depende de quién haya)
+        bool lastNightVision;
+        Text nightLabel;
 
         public bool IsOpen => viewer != null;
         public override InteractIcon Icon => IsOpen ? InteractIcon.Exit : InteractIcon.Camera;
@@ -51,11 +62,30 @@ namespace Alfredo
             }
             BuildCrt();
             clock = FindFirstObjectByType<NightClock>();
+            director = FindFirstObjectByType<AnimatronicDirector>();
         }
 
-        public override bool CanInteract(PlayerController player) => IsOpen || PowerSystem.Instance.HasLight;
+        /// <summary>¿Hay un animatrónico despierto en la sala de la cámara? ¿Se mueve?</summary>
+        int ScanPresence()
+        {
+            if (director == null) return 0;
+            var zones = MapZones.Instance;
+            var zone = zones.ByName(cameraZones[index]);
+            if (zone == null) return 0;
+            int level = 0;
+            foreach (var a in director.All)
+            {
+                if (a == null || !a.IsAwake) continue;
+                if (a is FaustoBrain f && f.InVent) continue;
+                if (zones.NearestZone(a.Motor.Position) != zone) continue;
+                level = Mathf.Max(level, a.Motor.IsMoving ? 2 : 1);
+            }
+            return level;
+        }
+
+        public override bool CanInteract(PlayerController player) => IsOpen || PowerSystem.Instance.CamerasPowered;
         public override string GetPrompt(PlayerController player) =>
-            IsOpen ? "Cerrar el monitor" : PowerSystem.Instance.HasLight ? "Ver las cámaras" : "Monitor sin energía";
+            IsOpen ? "Cerrar el monitor" : PowerSystem.Instance.CamerasPowered ? (PowerSystem.Instance.NightVision ? "Ver las cámaras (visión nocturna)" : "Ver las cámaras") : "Monitor sin energía";
 
         public override void Interact(PlayerController player)
         {
@@ -72,9 +102,18 @@ namespace Alfredo
             SetHud(false);
             AudioManager.PlaySfx(Sfx.CameraOpen);
             AudioManager.PlayLoop(Sfx.CameraStatic);
-            burstTimer = Random.Range(burstEverySeconds.x, burstEverySeconds.y);
-            StartBurst(0.3f);
+            presence = ScanPresence();
+            lastNightVision = PowerSystem.Instance.NightVision;
+            if (nightLabel != null) nightLabel.enabled = lastNightVision;
+            burstTimer = NextBurstDelay();
+            StartBurst(0.22f, true);
             ShowCurrent();
+        }
+
+        float NextBurstDelay()
+        {
+            var r = presence >= 2 ? burstEveryMoving : burstEverySeconds;
+            return Random.Range(r.x, r.y);
         }
 
         public void Close()
@@ -104,10 +143,13 @@ namespace Alfredo
         {
             if (!IsOpen || camIndex < 0 || camIndex >= cameraZones.Length || camIndex == index) return;
             index = camIndex;
-            AudioManager.PlaySfx(Sfx.CameraOn);
+            AudioManager.PlaySfx(Sfx.CameraSwitch);
             lostTimer = 0.1f;
-            StartBurst(0.25f);
+            StartBurst(0.16f, true);
             ShowCurrent();
+            presence = ScanPresence();
+            presenceScan = 0.25f;
+            burstTimer = Mathf.Min(burstTimer, 0.6f + Random.value);   // si hay alguien, la interferencia llega enseguida
         }
 
         void ShowCurrent()
@@ -121,29 +163,49 @@ namespace Alfredo
                     if (mapHighlights[i] != null) mapHighlights[i].SetActive(i == index);
         }
 
-        void StartBurst(float seconds)
+        void StartBurst(float seconds, bool fromSwitch = false)
         {
             burstLength = burstLeft = seconds;
+            switchBurst = fromSwitch;
         }
 
         void Update()
         {
             if (!IsOpen) return;
             var gm = GameManager.Instance;
-            if (!PowerSystem.Instance.HasLight || gm.State != GameState.Playing) { Close(); return; }
+            if (!PowerSystem.Instance.CamerasPowered || gm.State != GameState.Playing) { Close(); return; }
             float dt = Time.unscaledDeltaTime;
-
-            // Ráfagas de interferencia: momentáneas y espaciadas.
-            burstTimer -= dt;
-            if (burstTimer <= 0f)
+            bool nv = PowerSystem.Instance.NightVision;
+            if (nv != lastNightVision)
             {
-                burstTimer = Random.Range(burstEverySeconds.x, burstEverySeconds.y);
-                StartBurst(Random.Range(burstSeconds.x, burstSeconds.y));
-                if (Random.value < 0.5f) AudioManager.PlaySfx(Sfx.CameraOn);
+                // Al cortarse o volver la luz la cámara cambia de modo con un corte breve de señal.
+                lastNightVision = nv;
+                StartBurst(0.25f, true);
+                AudioManager.PlaySfx(Sfx.CameraSwitch);
             }
+            if (nightLabel != null) nightLabel.enabled = nv && Mathf.Repeat(Time.unscaledTime, 1.6f) < 1.3f;
+
+            presenceScan -= dt;
+            if (presenceScan <= 0f) { presenceScan = 0.25f; presence = ScanPresence(); }
+
+            // Interferencia solo si hay un animatrónico en la sala (más seguida si se mueve).
+            if (presence > 0)
+            {
+                burstTimer -= dt;
+                if (burstTimer <= 0f)
+                {
+                    burstTimer = NextBurstDelay();
+                    float len = Random.Range(burstSeconds.x, burstSeconds.y) * (presence >= 2 ? 1.25f : 1f);
+                    StartBurst(len);
+                    if (Random.value < 0.6f) AudioManager.PlaySfx(Sfx.CameraOn);
+                }
+            }
+            else if (!switchBurst) burstLeft = 0f;   // se fue de la sala: la imagen se limpia
             bool burst = burstLeft > 0f;
             if (burst) burstLeft -= dt;
+            else switchBurst = false;
             float k = burst ? Mathf.Clamp01(burstLeft / Mathf.Max(0.01f, burstLength)) : 0f;
+            if (switchBurst) k *= 0.6f;           // el corte del cambio es breve y suave
 
             if (lostTimer > 0f) lostTimer -= dt;
             signalLost.SetActive(lostTimer > 0f);
@@ -155,9 +217,12 @@ namespace Alfredo
             }
             if (band != null)
             {
-                band.gameObject.SetActive(burst || Random.value < 0.004f);
+                // Con alguien en la sala, de vez en cuando cruza una franja suelta aunque no haya ráfaga.
+                band.gameObject.SetActive(burst || (presence > 0 && Random.value < (presence >= 2 ? 0.02f : 0.006f)));
                 band.anchoredPosition = new Vector2(Random.Range(-30f, 30f) * k, Mathf.Repeat(Time.unscaledTime * 900f, 1400f) - 700f);
                 bandImage.color = new Color(1f, 1f, 1f, burst ? 0.35f : 0.12f);
+                if (!burst && band.gameObject.activeSelf) band.sizeDelta = new Vector2(0f, Random.Range(20f, 60f));
+                else band.sizeDelta = new Vector2(0f, 90f);
             }
             zoneCamera.Jitter = burst ? new Vector2(Random.Range(-0.35f, 0.35f) * k, Random.Range(-0.08f, 0.08f) * k) : Vector2.zero;
             if (scan != null) scan.uvRect = new Rect(0f, Mathf.Repeat(Time.unscaledTime * 0.6f, 1f), 1f, Screen.height / 4f);
@@ -218,6 +283,22 @@ namespace Alfredo
             stamp.color = new Color(0.9f, 0.95f, 0.9f, 0.85f);
             stamp.alignment = TextAnchor.LowerLeft;
             stamp.raycastTarget = false;
+
+            // Aviso de visión nocturna (solo sin luz en el edificio).
+            var nvGo = new GameObject("Vision nocturna", typeof(RectTransform), typeof(Text));
+            nvGo.transform.SetParent(parent, false);
+            var nrt = (RectTransform)nvGo.transform;
+            nrt.anchorMin = nrt.anchorMax = nrt.pivot = new Vector2(0.5f, 1f);
+            nrt.anchoredPosition = new Vector2(60f, -118f);
+            nrt.sizeDelta = new Vector2(760f, 50f);
+            nightLabel = nvGo.GetComponent<Text>();
+            nightLabel.font = cameraName.font;
+            nightLabel.fontSize = 32;
+            nightLabel.color = new Color(0.75f, 1f, 0.75f, 0.9f);
+            nightLabel.alignment = TextAnchor.MiddleCenter;
+            nightLabel.raycastTarget = false;
+            nightLabel.text = "VISIÓN NOCTURNA · IR";
+            nightLabel.enabled = false;
         }
 
         static RawImage Layer(string name, Transform parent, int sibling)

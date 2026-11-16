@@ -38,6 +38,7 @@ namespace Alfredo
                 case AnimatronicId.Alfredo: return "Si oyes reír a Alfredo, escóndete.";
                 case AnimatronicId.Matilda: return "Matilda va al panel de fusibles. No vayas mientras esté ahí.";
                 case AnimatronicId.Bongo: return "Si oyes la guitarra fuerte, Bongo está cerca. Escóndete.";
+                case AnimatronicId.Fausto: return "Fausto te espera junto al escondite y te sigue por las rejillas. Solo la oficina con las puertas cerradas te salva.";
                 default: return "En un apagón, alumbra a Rufus para que se vaya.";
             }
         }

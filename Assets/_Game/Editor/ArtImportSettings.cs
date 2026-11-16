@@ -63,7 +63,9 @@ namespace Alfredo.EditorTools
             {
                 var ps = ti.GetPlatformTextureSettings(platform);
                 ps.overridden = background;
-                ps.maxTextureSize = 4096;
+                // Peso del APK: en un teléfono 1080p un fondo de 1536 px de alto se ve al ~70 %; a 2048 px de ancho (73 %)
+                // se ve prácticamente igual y pesa casi la mitad. El editor sigue usando la resolución completa.
+                ps.maxTextureSize = background ? 2048 : 4096;
                 ps.format = TextureImporterFormat.ASTC_6x6;
                 ps.compressionQuality = 100; // mejor calidad de codificación: mismo peso, menos artefactos
                 ti.SetPlatformTextureSettings(ps);

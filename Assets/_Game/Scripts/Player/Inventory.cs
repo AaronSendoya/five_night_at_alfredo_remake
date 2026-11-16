@@ -10,9 +10,17 @@ namespace Alfredo
     public class Inventory : MonoBehaviour
     {
         [SerializeField] int maxFuses = 2;
+        [Tooltip("Desde esta noche el jugador carga un fusible más")]
+        [SerializeField] int bigPackFromNight = 5;
+        [SerializeField] int bigPackFuses = 3;
 
         public int Fuses { get; private set; }
         public int MaxFuses => maxFuses;
+
+        void Awake()
+        {
+            if (GameSession.SelectedNight >= bigPackFromNight) maxFuses = Mathf.Max(maxFuses, bigPackFuses);
+        }
         public bool FusesFull => Fuses >= maxFuses;
 
         public event Action Changed;

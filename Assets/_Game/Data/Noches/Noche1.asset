@@ -18,14 +18,18 @@ MonoBehaviour:
   aiAlfredo: 0
   aiMatilda: 5
   aiBongo: 5
-  aiRufus: 5
+  aiRufus: 0
+  aiFausto: 0
   bootAlfredo: 0
-  bootMatilda: 130
-  bootBongo: 110
+  bootMatilda: 175
+  bootBongo: 140
   bootRufus: 140
+  faustoFromHour: 1
   maxChases: 2
   fuseBurnInterval: 110
   fuseBurnChance: 30
   startBrokenFuses: 0
   fuseSpawnSeconds: 35
-  fuseExcludedZones: []
+  maxFusesOnMap: 4
+  fuseExcludedZones:
+  - Sala clausurada

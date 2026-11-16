@@ -16,13 +16,19 @@ namespace Alfredo
     /// </summary>
     public class AlfredoBrain : AnimatronicBrain
     {
+        /// <summary>
+        /// Alfredo no usa el aumento de las noches 1 a 3: su velocidad sube noche a noche y nunca supera
+        /// a la de las noches 4 y 5 (patrulla 2,9 y rastreo 5,3 px/cuadro antes del ajuste por noche).
+        /// </summary>
+        protected override bool UsesEarlyBoost => false;
+
         [SerializeField] float stalkSpeedPx = 2.9f;   // patrulla (antes 2,5)
         [SerializeField] float rushSpeedPx = 4.6f;
         [SerializeField] float rushSeconds = 9f;
         [SerializeField] Vector2 firstRushRange = new Vector2(20f, 30f);
         [SerializeField] Vector2 rushCooldownRange = new Vector2(25f, 35f);
-        [Tooltip("Minutos del juego entre Rastreos en las noches 2, 3 y 4")]
-        [SerializeField] float[] trackEveryGameMinutes = { 60f, 50f, 40f };
+        [Tooltip("Minutos del juego entre Rastreos en las noches 2, 3, 4 y 5 en adelante")]
+        [SerializeField] float[] trackEveryGameMinutes = { 55f, 45f, 35f, 30f };   // 5 menos que antes en cada noche
         [Tooltip("Primera noche en que funciona el Rastreo")]
         [SerializeField] int trackFromNight = 2;
         [Tooltip("Velocidad del Rastreo: la misma que la caza de Rufus")]
@@ -100,7 +106,7 @@ namespace Alfredo
             {
                 rushTimer -= dt;
                 if (rushTimer <= 0f) { StopRush(); return; }
-                float speed = PxChase(rushSpeedPx);
+                float speed = Late(PxChase(rushSpeedPx), 8.00f);
                 bool sameZone = MapZones.Instance.NearestZone(player.Position) == MapZones.Instance.NearestZone(motor.Position);
                 if (!player.IsUndetectable && sameZone && director.RequestChase(this))
                 {
@@ -116,7 +122,7 @@ namespace Alfredo
             if (returningHome)
             {
                 // Dormido esta noche (o aún no despierta): vuelve al escenario tras el Rastreo.
-                if (Arrived(home, 1.2f) || !NavigateTo(home, Px(stalkSpeedPx), dt, 0.5f)) { returningHome = false; motor.Stop(); }
+                if (Arrived(home, 1.2f) || !NavigateTo(home, Late(Px(stalkSpeedPx), 4.40f), dt, 0.5f)) { returningHome = false; motor.Stop(); }
                 return;
             }
 
@@ -128,7 +134,7 @@ namespace Alfredo
                 StartLaugh();
                 return;
             }
-            float stalk = Px(stalkSpeedPx);
+            float stalk = Late(Px(stalkSpeedPx), 4.40f);
             if (HuntPlayer(stalk, dt)) return;
             Patrol(dt, stalk);
         }
@@ -148,7 +154,7 @@ namespace Alfredo
             // Se esconde (escondite, ventilación o arcade): Alfredo pierde el rastro.
             if (player.IsUndetectable) { StopTracking(true); return; }
             MarkChasing();
-            if (NavigateTo(player.Position, PxChase(trackSpeedPx), dt, 0.2f)) { blockedTimer = 0f; return; }
+            if (NavigateTo(player.Position, Late(PxChase(trackSpeedPx), 9.00f), dt, 0.2f)) { blockedTimer = 0f; return; }
             // Sin camino (puerta cerrada): si además ya no lo ve, se rinde.
             motor.Stop();
             if (senses.CanSeePlayer) { blockedTimer = 0f; return; }

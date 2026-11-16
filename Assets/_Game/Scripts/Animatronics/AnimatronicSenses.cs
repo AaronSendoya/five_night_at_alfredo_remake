@@ -22,6 +22,8 @@ namespace Alfredo
 
         /// <summary>Lo activa el cerebro mientras persigue o busca.</summary>
         public bool Alerted { get; set; }
+        /// <summary>Capas que tapan la vista (paredes).</summary>
+        public LayerMask SightBlockers => sightBlockers;
         /// <summary>Multiplicador de alcance de la vista según la noche (lo fija el cerebro).</summary>
         public float NightRange { get; set; } = 1f;
         public bool CanSeePlayer { get; private set; }

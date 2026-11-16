@@ -1,0 +1,4 @@
+b757fdc17da5bc67d31639fca968c21f  Assets/_Game/Editor/GameSceneBuilder.cs
+5de83168fd2070ff036ef5fb3cd87d49  Assets/_Game/Editor/RoomLightsBuilder.cs
+70ca4ba5bab1d58f9ed1225213a09512  Assets/_Game/Scripts/Player/Flashlight.cs
+14b41282c7f1f5aa085be6cec640e362  Assets/_Game/Scripts/Power/LightingController.cs

@@ -1,0 +1,5 @@
+cc8244c037a20754e4b172b198d86755  Assets/_Game/Editor/GameSceneBuilder.cs
+bbafeac2fd2cf6f962d9277ff35216d4  Assets/_Game/Editor/OfficeDeskBuilder.cs
+233e20ffdeee7589ce13a7688518991e  Assets/_Game/Editor/RoomLightsBuilder.cs
+ec1ea3618624b50a1f07ecfb1637797c  Assets/_Game/Scripts/Power/DeskFan.cs
+9b3b17be81f2314e8cb0b497976f9d7e  Assets/_Game/Scripts/Power/OfficeScreens.cs

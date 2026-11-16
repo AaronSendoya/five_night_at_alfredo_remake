@@ -5,6 +5,7 @@ namespace Alfredo
     {
         /// <summary>Pasiva: oído fino. Oye el ruido del jugador hasta 2 salas de distancia (los demás, 1).</summary>
         public override int NoiseHearRooms => 2;
+        protected override bool UsesLatePatrolBoost => true;
 
         protected override void Think(float dt)
         {

@@ -3,7 +3,7 @@ using UnityEngine.EventSystems;
 
 namespace Alfredo
 {
-    /// <summary>Joystick flotante: aparece donde el pulgar toca dentro de la mitad izquierda de la pantalla.</summary>
+    /// <summary>Joystick flotante: aparece donde el pulgar toca dentro de su zona; al soltar vuelve a su posición de reposo.</summary>
     public class VirtualJoystick : MonoBehaviour, IPointerDownHandler, IDragHandler, IPointerUpHandler
     {
         [SerializeField] RectTransform background;
@@ -15,10 +15,20 @@ namespace Alfredo
         Vector2 restPosition;
         int pointerId = int.MinValue;
 
+        /// <summary>Placa del joystick (se mueve desde el editor de controles).</summary>
+        public RectTransform Background => background;
+
         void Awake()
         {
             area = (RectTransform)transform;
             restPosition = background.anchoredPosition;
+        }
+
+        /// <summary>Nueva posición de reposo elegida en el editor de controles.</summary>
+        public void SetRest(Vector2 anchoredPosition)
+        {
+            restPosition = anchoredPosition;
+            if (pointerId == int.MinValue && background != null) background.anchoredPosition = restPosition;
         }
 
         void OnDisable() => Release();
