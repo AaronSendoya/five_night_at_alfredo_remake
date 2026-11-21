@@ -94,7 +94,7 @@ namespace Alfredo
         protected float NightSpeed { get; private set; } = 1f;
         /// <summary>Ajuste global: +15 % al patrullar y +32 % al perseguir respecto al original.
         /// Noche 1: persiguen a ~5,6 px/f (el jugador camina a 6 y corre a 10,8); noche 4 (x1,30): ~7,3, hay que correr.</summary>
-        const float MoveBoost = 1.15f, ChaseBoost = 1.32f;
+        protected const float MoveBoost = 1.15f, ChaseBoost = 1.32f;
         /// <summary>Noches 1 a 3: un poco más rápidos (patrulla +8 %, caza +6 %). Rufus no: tiene su propio aumento.</summary>
         protected virtual bool UsesEarlyBoost => true;
         float EarlyMove => UsesEarlyBoost && DifficultyNight <= 3 ? 1.08f : 1f;

@@ -31,8 +31,14 @@ namespace Alfredo
         [SerializeField] float[] trackEveryGameMinutes = { 55f, 45f, 35f, 30f };   // 5 menos que antes en cada noche
         [Tooltip("Primera noche en que funciona el Rastreo")]
         [SerializeField] int trackFromNight = 2;
-        [Tooltip("Velocidad del Rastreo: la misma que la caza de Rufus")]
-        [SerializeField] float trackSpeedPx = 5.3f;   // más rápido que su caza normal (Rufus sigue siendo el más rápido)
+        [Tooltip("Rastreo: velocidad base (px/cuadro) antes de multiplicadores. Noche 2 = base × 1,32 (caza) = 7,00; noche 3 = +10 % = 7,70; noche 4 en adelante: 8,50 fijo")]
+        [SerializeField] float trackSpeedPx = 5.30303f;
+        [Tooltip("Subida del Rastreo por cada noche después de la 2 (0,10 = +10 %)")]
+        [SerializeField] float trackNightStep = 0.10f;
+        [Tooltip("Rastreo desde la noche 4 (px/cuadro, fijo)")]
+        [SerializeField] float trackLatePx = 8.50f;
+        /// <summary>Rastreo con su propio multiplicador por noche: N2 7,00 · N3 7,70 · N4+ 8,50 fijo.</summary>
+        float TrackSpeed => Late(GameUnits.Speed(trackSpeedPx) * ChaseBoost * (1f + trackNightStep * Mathf.Max(0, DifficultyNight - 2)), trackLatePx);
 
         bool tracking;
         bool returningHome;
@@ -154,7 +160,7 @@ namespace Alfredo
             // Se esconde (escondite, ventilación o arcade): Alfredo pierde el rastro.
             if (player.IsUndetectable) { StopTracking(true); return; }
             MarkChasing();
-            if (NavigateTo(player.Position, Late(PxChase(trackSpeedPx), 9.00f), dt, 0.2f)) { blockedTimer = 0f; return; }
+            if (NavigateTo(player.Position, TrackSpeed, dt, 0.2f)) { blockedTimer = 0f; return; }
             // Sin camino (puerta cerrada): si además ya no lo ve, se rinde.
             motor.Stop();
             if (senses.CanSeePlayer) { blockedTimer = 0f; return; }

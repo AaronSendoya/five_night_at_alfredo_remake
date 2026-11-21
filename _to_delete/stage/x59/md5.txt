@@ -1,7 +1,0 @@
-164242aa4b9f14d43e1e92f4e22c37d4  Assets/_Game/Editor/GameSceneBuilder.cs
-d858df5719a751d2f08f6ccd77a9fa3c  Assets/_Game/Editor/PostFxBuilder.cs
-d6e003a08553dda9256e32e145d6b947  Assets/_Game/Editor/RoomLightsBuilder.cs
-6f44654b44020486665f65764463648d  Assets/_Game/Scripts/Player/Flashlight.cs
-116739f1885a7ce28d03f08919f378cd  Assets/_Game/Scripts/Power/LightingController.cs
-01eead1923627ac0c328214b9a6243c6  Assets/_Game/Scripts/Power/PowerSystem.cs
-24cb7d9ffa65c7ab6efb0d22603158e2  Assets/_Game/Scripts/UI/CameraMonitor.cs

@@ -157,7 +157,7 @@ namespace Alfredo
                 return;
             }
 
-            float fast = PxChase(huntSpeedPx);
+            float fast = Late(PxChase(huntSpeedPx), 10.00f);   // noches 4 en adelante: 10,00 fijo
             if (senses.CanSeePlayer) huntTimer = huntMemorySeconds;
             if (huntTimer > 0f)
             {

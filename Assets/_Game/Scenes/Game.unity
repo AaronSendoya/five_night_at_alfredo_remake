@@ -8900,7 +8900,7 @@ MonoBehaviour:
   - 35
   - 30
   trackFromNight: 2
-  trackSpeedPx: 5.3
+  trackSpeedPx: 5.30303
   laughHearRange: 220
   laughFarVolume: 0.12
 --- !u!114 &259695755

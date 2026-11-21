@@ -1,10 +1,69 @@
-[Ll]ibrary/
-[Tt]emp/
-[Oo]bj/
-[Bb]uild/
-[Bb]uilds/
-[Ll]ogs/
-[Uu]ser[Ss]ettings/
-[Mm]emoryCaptures/
+# ===== Unity: carpetas generadas =====
+/[Ll]ibrary/
+/[Tt]emp/
+/[Oo]bj/
+/[Bb]uild/
+/[Bb]uilds/
+/[Ll]ogs/
+/[Uu]ser[Ss]ettings/
+/[Mm]emoryCaptures/
+/[Rr]ecordings/
+
+# Caché de compilación Android (CMake/Ninja) que genera Unity
+/.utmp/
+
+# Gradle exportado / Android
+/[Aa]ssets/[Pp]lugins/[Ee]ditor/[Jj]et[Bb]rains*
+.gradle/
+*.apk
+*.aab
+*.unitypackage
+*.app
+crashlytics-build.properties
+
+# Burst / Addressables / streaming generados
+/[Aa]ssets/[Ss]treamingAssets/aa.meta
+/[Aa]ssets/[Ss]treamingAssets/aa/*
+/[Aa]ssets/AddressableAssetsData/*/*.bin*
+*_BurstDebugInformation_DoNotShip/
+
+# ===== IDE (los regenera Unity) =====
+.vs/
 .vscode/
 .idea/
+.consulo/
+*.csproj
+*.unityproj
+*.sln
+*.slnx
+*.suo
+*.tmp
+*.user
+*.userprefs
+*.pidb
+*.booproj
+*.svd
+*.pdb
+*.mdb
+*.opendb
+*.VC.db
+*.pidb.meta
+*.pdb.meta
+*.mdb.meta
+sysinfo.txt
+
+# ===== Sistema operativo =====
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ===== Python (Herramientas) =====
+__pycache__/
+*.pyc
+
+# ===== Archivos locales del proyecto =====
+/_to_delete/
+/_backup_arte/
+/Capturas/
+*.bak
+*.orig

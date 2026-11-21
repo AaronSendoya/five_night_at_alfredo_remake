@@ -1,4 +1,0 @@
-e3b02a95e916720ed6349896abdd4e61  Assets/_Game/Editor/GameSceneBuilder.cs
-fa80d2a64f32c51fde315b5ef5289416  Assets/_Game/Scripts/Animatronics/FaustoBrain.cs
-bee00956f1606f8cf1558b11419b0ef4  Assets/_Game/Scripts/Player/HidingSpot.cs
-8f911415b883debf4412f3d8e40638ac  Assets/_Game/Scripts/UI/Night5Cinematic.cs
