@@ -1,0 +1,15 @@
+{
+ "dimensiones": [
+  2816,
+  1536
+ ],
+ "transparencia_pct": 0.0,
+ "tipo_color_png": 2,
+ "colores_original": 61417,
+ "colores_v03": 26248,
+ "pixeles_distintos_pct": 60.73,
+ "diferencia_media": 2.33,
+ "pixeles_cambio_mayor_40_pct": 0.61,
+ "sha256_original": "c7b2922d9d465e20c906ed8874de7716037f13eb8909d683b588f646e0a42fdc",
+ "sha256_v03": "233f281aa8257a0d2c4011d18ef55f09a2a2fefbc3a8650f5d60e933a26fc277"
+}

@@ -28,9 +28,9 @@ namespace Alfredo
         [Header("Canción en la oscuridad")]
         [Tooltip("Suena mientras patrulla en un apagón")]
         [SerializeField] AudioClip songClip;
-        [SerializeField] float songEveryGameMinutes = 15f;
+        [SerializeField] float songEveryGameMinutes = 10f;
         [Tooltip("Velocidad extra al PATRULLAR mientras suena (no afecta a la caza)")]
-        [SerializeField] float songSpeedMultiplier = 1.3f;
+        [SerializeField] float songSpeedMultiplier = 1.5f;
         [SerializeField] float songHearRange = 220f;     // ~2 salas; más lejos queda un hilo de volumen
         [SerializeField, Range(0f, 1f)] float songFarVolume = 0.1f;
         [SerializeField, Range(0f, 1f)] float songVolume = 1f;
@@ -171,7 +171,7 @@ namespace Alfredo
                 if (HuntPlayer(fast, dt)) return;
             }
             else EndHunt();
-            // Patrullando a oscuras: cada ~15 minutos del juego canta, y mientras suena patrulla más rápido.
+            // Patrullando a oscuras: cada ~10 minutos del juego canta, y mientras suena patrulla más rápido.
             songTimer -= dt;
             if (!SongPlaying && songTimer <= 0f) StartSong();
             Patrol(dt, Px(roamSpeedPx) * (SongPlaying ? songSpeedMultiplier : 1f));

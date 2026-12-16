@@ -12,7 +12,8 @@ namespace Alfredo
     /// - Rutas: cada vez que cambias de sala se anota la transición (de qué sala a cuál), una cadena de Markov.
     /// - Olvido gradual: los datos viejos pesan menos que los recientes, así se adapta si cambias de costumbres.
     /// Con eso predice a qué sala irás desde la última donde te vio y, dentro de ella, el punto donde más te
-    /// detienes. Se guarda entre partidas (PlayerPrefs) y se borra con "Nueva partida".
+    /// detienes (elegido al azar según la frecuencia). Lo de las noches 5 y 6 pesa el doble y el rato recién
+    /// aparecido en la Oficina no cuenta. Se guarda entre partidas (PlayerPrefs) y se borra con "Nueva partida".
     /// </summary>
     public class PlayerPatterns : MonoBehaviour
     {
@@ -21,6 +22,14 @@ namespace Alfredo
         const float SampleEvery = 1f;       // una muestra por segundo
         const float Decay = 0.9993f;        // por muestra: la mitad del peso en ~16 minutos de juego
         const int MinSamples = 25;          // antes de esto no "sabe" nada todavía
+        const float FaustoNightsWeight = 2f; // noches 5 y 6 (donde está Fausto): lo aprendido ahí pesa el doble
+        const float SpawnGraceSeconds = 15f; // tras aparecer en la Oficina, ese rato ahí no cuenta como costumbre
+        const string SpawnZone = "Oficina";
+
+        // Reaparición: al empezar la noche o tras una captura el jugador aparece en la Oficina por obligación, no por
+        // costumbre. Esas muestras no se anotan hasta que sale de la Oficina o pasan unos segundos.
+        static float spawnGrace;
+        public static void MarkSpawn() => spawnGrace = SpawnGraceSeconds;
 
         [System.Serializable] class CellData { public string zone; public int cx, cy; public float w; }
         [System.Serializable] class Edge { public string from, to; public float w; }
@@ -91,8 +100,13 @@ namespace Alfredo
             string zn = z != null ? z.name : null;
             if (zn != null && zn != lastZone)
             {
-                if (lastZone != null) AddEdge(lastZone, zn);
+                if (lastZone != null) AddEdge(lastZone, zn, NightWeight());
                 lastZone = zn;
+            }
+            if (spawnGrace > 0f)
+            {
+                spawnGrace -= Time.deltaTime;
+                if (zn != SpawnZone) spawnGrace = 0f;   // ya salió de la Oficina: desde aquí todo cuenta
             }
 
             timer -= Time.deltaTime;
@@ -101,11 +115,18 @@ namespace Alfredo
             if (zn == null) return;
             // Dentro de un ducto no se registra la posición (no "está" en la sala).
             if (player.IsHidden && player.CurrentHidingSpot != null && player.CurrentHidingSpot.IsVent) return;
-            AddVisit(zn, player.Position);
-            if (++unsaved >= 30) Save();
+            if (spawnGrace > 0f && zn == SpawnZone) return;   // recién aparecido en la Oficina
+            AddVisit(zn, player.Position, NightWeight());
+            if (++unsaved >= 30) Save(false);
         }
 
-        void AddVisit(string zone, Vector2 p)
+        static float NightWeight()
+        {
+            var gm = GameManager.Instance;
+            return gm != null && gm.Night != null && gm.Night.night >= 5 ? FaustoNightsWeight : 1f;
+        }
+
+        void AddVisit(string zone, Vector2 p, float weight)
         {
             foreach (var c in model.cells) c.w *= Decay;
             foreach (var e in model.edges) e.w *= Decay;
@@ -117,7 +138,7 @@ namespace Alfredo
                 model.cells.Add(cell);
                 cellIndex[key] = cell;
             }
-            cell.w += 1f;
+            cell.w += weight;
             model.samples++;
             // Limpieza: celdas que ya casi no pesan.
             if (model.samples % 120 == 0)
@@ -128,7 +149,7 @@ namespace Alfredo
             }
         }
 
-        void AddEdge(string from, string to)
+        void AddEdge(string from, string to, float weight)
         {
             string key = from + ">" + to;
             if (!edgeIndex.TryGetValue(key, out var e))
@@ -137,7 +158,7 @@ namespace Alfredo
                 model.edges.Add(e);
                 edgeIndex[key] = e;
             }
-            e.w += 1f;
+            e.w += weight;
         }
 
         /// <summary>
@@ -168,8 +189,20 @@ namespace Alfredo
             }
             if (zone == null) return false;
 
+            // Dentro de la sala, un punto al azar según cuánto lo frecuentas (no siempre el más visitado): los sitios
+            // donde más paras salen más a menudo, pero no repite siempre el mismo.
+            float total = 0f;
+            foreach (var c in model.cells) if (c.zone == zone) total += c.w;
+            if (total <= 0f) return false;
+            float r = Random.value * total;
             CellData top = null;
-            foreach (var c in model.cells) if (c.zone == zone && (top == null || c.w > top.w)) top = c;
+            foreach (var c in model.cells)
+            {
+                if (c.zone != zone) continue;
+                top = c;
+                r -= c.w;
+                if (r <= 0f) break;
+            }
             if (top == null) return false;
             point = new Vector2((top.cx + 0.5f) * Cell, (top.cy + 0.5f) * Cell);
             return true;
@@ -193,11 +226,15 @@ namespace Alfredo
             Reindex();
         }
 
-        void Save()
+        /// <summary>
+        /// Guarda lo aprendido. El guardado periódico solo lo deja en memoria (PlayerPrefs.Save escribe en disco en el
+        /// hilo principal y en Android traba un fotograma); se escribe al disco al pausar, salir o cambiar de escena.
+        /// </summary>
+        void Save(bool toDisk = true)
         {
             unsaved = 0;
             PlayerPrefs.SetString(PrefKey, JsonUtility.ToJson(model));
-            PlayerPrefs.Save();
+            if (toDisk) PlayerPrefs.Save();
         }
     }
 }

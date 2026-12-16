@@ -90,6 +90,7 @@ namespace Alfredo
             clock.SixAM += OnSixAM;
             NavGrid.Instance.IsWalkable(Vector2.zero); // construye la cuadrícula de rutas al cargar, no en mitad de la partida
             player.Teleport(playerSpawn.position, Facing.Down);
+            PlayerPatterns.MarkSpawn();   // el aprendizaje de Fausto no cuenta la aparición en la Oficina
             zoneCamera.Snap();
             ControlLayout.ApplySaved();   // botones de acción como los dejó el jugador
 
@@ -195,6 +196,7 @@ namespace Alfredo
             if (fader != null) yield return fader.FadeOut(0.3f);
             player.ResetAfterCatch();
             player.Teleport(playerSpawn.position, Facing.Down);
+            PlayerPatterns.MarkSpawn();
             director.ResetAll(respawnGraceSeconds);
             zoneCamera.ClearOverride();
             HudMessages.Show(Lives == 1 ? "Te queda 1 vida" : $"Te quedan {Lives} vidas");

@@ -26,6 +26,9 @@ namespace Alfredo
         [Tooltip("Cada cuántos segundos hace un tic cuando está quieto")]
         [SerializeField] Vector2 twitchEvery = new Vector2(2.5f, 6f);
 
+        const float CornerRadius = 0.9f;   // a qué distancia de una esquina empieza a doblarla (Fausto)
+        const float CornerPass = 0.35f;    // con esto ya da la esquina por pasada
+
         readonly List<Vector2> path = new List<Vector2>(64);
         int pathIndex;
         float pauseTimer;
@@ -202,7 +205,8 @@ namespace Alfredo
                 if (want != Facing && (faceHold <= 0f || Vector2.Angle(look, Facing.ToVector()) > 110f))
                 {
                     bool sharp = Vector2.Angle(look, Facing.ToVector()) > 60f;
-                    if (!HuntMode && sharp && turnPause > 0f && curSpeed > Speed * 0.3f)
+                    // Fausto (andar a tirones) no se congela en las esquinas: las redondea frenando un poco (ver más abajo).
+                    if (!HuntMode && sharp && turnPause > 0f && curSpeed > Speed * 0.3f && !jerkyGait)
                     {
                         turning = true; pendingFacing = want; turnTimer = turnPause;
                         curSpeed = 0f;
@@ -211,7 +215,7 @@ namespace Alfredo
                     }
                     Face(want);
                     faceHold = 0.3f;
-                    if (sharp) curSpeed *= HuntMode ? 0.75f : 0.4f;
+                    if (sharp) curSpeed *= HuntMode ? 0.75f : jerkyGait ? 0.7f : 0.4f;
                 }
             }
 
@@ -221,21 +225,38 @@ namespace Alfredo
             curSpeed = Mathf.MoveTowards(curSpeed, target, accel * dt);
 
             Vector2 tp = path[pathIndex];
-            Vector2 delta = tp - pos;
+            Vector2 aim = tp;
             float step = curSpeed * dt;
-            if (delta.magnitude <= step)
+            bool rounding = false;
+            // Fausto: al acercarse a una esquina de la ruta ya va torciendo hacia el tramo siguiente, como quien
+            // dobla paseando, en vez de llegar al vértice, pararse y girar. Solo si el atajo es transitable.
+            if (jerkyGait && pathIndex + 1 < path.Count)
+            {
+                float dc = Vector2.Distance(pos, tp);
+                if (dc < CornerRadius)
+                {
+                    Vector2 blended = Vector2.Lerp(tp, path[pathIndex + 1], (1f - dc / CornerRadius) * 0.5f);
+                    if (NavGrid.Instance == null || NavGrid.Instance.IsWalkable(blended)) { aim = blended; rounding = true; }
+                }
+            }
+            Vector2 delta = aim - pos;
+            if (!rounding && delta.magnitude <= step)
             {
                 pos = tp;
                 pathIndex++;
             }
-            else pos += delta.normalized * step;
+            else
+            {
+                pos += delta.normalized * Mathf.Min(step, delta.magnitude);
+                if (rounding && Vector2.Distance(pos, tp) < CornerPass) pathIndex++;
+            }
             transform.position = pos;
 
             if (anim != null)
             {
                 // Cadencia según la velocidad real: en caza zancadas más cortas y rápidas.
                 anim.fps = Mathf.Clamp(curSpeed * 1.1f * (HuntMode ? 1.18f : 1f), 3f, 15f);
-                anim.Play(curSpeed > Speed * 0.12f && jerkStop <= 0f);
+                anim.Play(curSpeed > Speed * 0.12f); // en las frenadas suaves sigue andando, más lento
             }
 
             stuckTimer = (pos - lastPos).sqrMagnitude < 0.0001f && curSpeed > Speed * 0.5f ? stuckTimer + dt : 0f;
@@ -250,8 +271,8 @@ namespace Alfredo
         }
 
         /// <summary>
-        /// Andar a tirones: tramos de ~1 s algo más rápidos y frenazos cortos (0,08-0,16 s) casi en seco, con un tic.
-        /// La velocidad media queda igual a la normal.
+        /// Andar a tirones, suavizado: tramos de 1,1-2 s a velocidad normal y frenadas cortas (0,10-0,18 s) al 40 %,
+        /// con un tic leve. Antes frenaba casi en seco (8 %) cada 0,8-1,5 s y se veía como un fallo de movimiento.
         /// </summary>
         float Jerk(float dt)
         {
@@ -259,18 +280,18 @@ namespace Alfredo
             if (jerkStop > 0f)
             {
                 jerkStop -= dt;
-                return 0.08f;
+                return 0.4f;
             }
             jerkTimer -= dt;
             if (jerkTimer <= 0f)
             {
-                jerkTimer = UnityEngine.Random.Range(0.8f, 1.5f);
-                jerkStop = UnityEngine.Random.Range(0.08f, 0.16f);
-                curSpeed *= 0.2f;
+                jerkTimer = UnityEngine.Random.Range(1.1f, 2.0f);
+                jerkStop = UnityEngine.Random.Range(0.10f, 0.18f);
+                curSpeed *= 0.55f;
                 if (motion == null && visual != null) motion = visual.GetComponent<SpriteMotion>();
-                if (motion != null) motion.Twitch(0.8f);
+                if (motion != null) motion.Twitch(0.5f);
             }
-            return 1.12f;
+            return 1f;
         }
 
         void DoWarp(Warp w)

@@ -34,6 +34,12 @@ namespace Alfredo.EditorTools
             var screens = off.AddComponent<OfficeScreens>();
             BuilderUtil.SetRef(screens, "offOverlay", osr);
             BuilderUtil.SetRefs(screens, "screenLights", screenLights.ToArray());
+            // Imagen en vivo de seis habitaciones en las pantallas (cámaras propias, una por fotograma).
+            var feeds = off.AddComponent<OfficeMonitorFeeds>();
+            BuilderUtil.SetRef(feeds, "overlay", osr);
+            var feedShader = AssetDatabase.LoadAssetAtPath<Shader>("Assets/_Game/Shaders/MonitorFeed.shader");
+            if (feedShader == null) Debug.LogWarning("[Alfredo] Falta Shaders/MonitorFeed.shader");
+            BuilderUtil.SetRef(feeds, "shader", feedShader);
 
             var fan = BuilderUtil.Child("Ventilador de escritorio", parent);
             fan.transform.position = At(FanX + FanW * 0.5f, FanY + FanH * 0.5f);

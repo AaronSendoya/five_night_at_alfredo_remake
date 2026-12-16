@@ -161,10 +161,10 @@ namespace Alfredo
             // anchorMin, anchorMax, tamaño, rotación del degradado
             (Vector2 min, Vector2 max, Vector2 size, float rot)[] cfg =
             {
-                (new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, 260f), 0f),
-                (new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0f, 260f), 180f),
-                (new Vector2(0f, 0f), new Vector2(0f, 1f), new Vector2(320f, 0f), 90f),
-                (new Vector2(1f, 0f), new Vector2(1f, 1f), new Vector2(320f, 0f), -90f),
+                (new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, 150f), 0f),
+                (new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0f, 150f), 180f),
+                (new Vector2(0f, 0f), new Vector2(0f, 1f), new Vector2(180f, 0f), 90f),
+                (new Vector2(1f, 0f), new Vector2(1f, 1f), new Vector2(180f, 0f), -90f),
             };
             for (int i = 0; i < 4; i++)
             {

@@ -1,0 +1,12 @@
+{
+ "aislados": 33,
+ "params": {
+  "n": 2,
+  "tie_dark": 0.05,
+  "aa": false,
+  "iso": true,
+  "k": 2048
+ },
+ "segundos": 48.6,
+ "colores": 2048
+}

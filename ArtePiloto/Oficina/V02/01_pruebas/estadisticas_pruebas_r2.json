@@ -1,0 +1,53 @@
+{
+ "escritorio_monitores/B_media_2x2": {
+  "aislados": 124,
+  "colores": 23239
+ },
+ "escritorio_monitores/E_2x2_desempate_oscuro": {
+  "aislados": 20,
+  "colores": 24773
+ },
+ "escritorio_monitores/F_2x2_desempate_oscuro_aa": {
+  "aislados": 60,
+  "colores": 22299
+ },
+ "escritorio_monitores/G_2x2_desempate_paleta1024": {
+  "aislados": 20,
+  "colores": 1024
+ },
+ "escritorio_monitores/original_colores": 52336,
+ "pared_taquillas/B_media_2x2": {
+  "aislados": 41,
+  "colores": 8303
+ },
+ "pared_taquillas/E_2x2_desempate_oscuro": {
+  "aislados": 1,
+  "colores": 8281
+ },
+ "pared_taquillas/F_2x2_desempate_oscuro_aa": {
+  "aislados": 9,
+  "colores": 7989
+ },
+ "pared_taquillas/G_2x2_desempate_paleta1024": {
+  "aislados": 1,
+  "colores": 1024
+ },
+ "pared_taquillas/original_colores": 13337,
+ "suelo_baldosas/B_media_2x2": {
+  "aislados": 27,
+  "colores": 5363
+ },
+ "suelo_baldosas/E_2x2_desempate_oscuro": {
+  "aislados": 3,
+  "colores": 5143
+ },
+ "suelo_baldosas/F_2x2_desempate_oscuro_aa": {
+  "aislados": 10,
+  "colores": 5050
+ },
+ "suelo_baldosas/G_2x2_desempate_paleta1024": {
+  "aislados": 3,
+  "colores": 1024
+ },
+ "suelo_baldosas/original_colores": 7418
+}

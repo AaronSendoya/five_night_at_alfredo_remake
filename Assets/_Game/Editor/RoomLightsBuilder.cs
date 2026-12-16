@@ -63,8 +63,8 @@ namespace Alfredo.EditorTools
             L("Cocina", "Congelador",                2445, 420,  new Color(0.7f, 0.9f, 1f),      0.50f,  7f, 0.5f),
 
             // ---------------- Despensa ----------------
-            L("Despensa", "Tubo fluorescente",       1892, 600,  new Color(0.8f, 0.95f, 0.9f),   1.00f, 13f, 1.5f),
-            L("Despensa", "Tubo fluorescente (mesa izquierda)", 750, 600, new Color(0.8f, 0.95f, 0.9f), 1.00f, 13f, 1.5f),
+            L("Despensa", "Tubo fluorescente",       1892, 600,  new Color(0.74f, 0.9f, 0.92f),  0.90f, 10f, 0.6f),   // localizada bajo la luminaria
+            L("Despensa", "Tubo fluorescente (mesa izquierda)", 750, 600, new Color(0.74f, 0.9f, 0.92f), 0.90f, 10f, 0.6f),
             L("Despensa", "Foco de pared (nuevo)",    840, 170,  Warm,                           0.80f, 11f, 1.0f),
 
             // ---------------- Comedor ----------------
@@ -91,6 +91,10 @@ namespace Alfredo.EditorTools
             // Gabinetes de abajo a la derecha: panel superior iluminado en el fondo (cian y magenta).
             L("Arcade", "Gabinete inferior (cian)",  1795, 1200, new Color(0.45f, 0.9f, 1f),  1.40f, 11f, 1f),
             L("Arcade", "Gabinete inferior (magenta)", 2019, 1200, new Color(1f, 0.45f, 0.85f), 1.40f, 11f, 1f),
+            // Los tres gabinetes de abajo a la izquierda: misma luz que los de la derecha, cada uno con su color.
+            L("Arcade", "Gabinete inferior izquierdo 1 (verde)", 555, 1200, new Color(0.45f, 1f, 0.6f),  1.40f, 11f, 1f),
+            L("Arcade", "Gabinete inferior izquierdo 2 (ambar)", 795, 1200, new Color(1f, 0.72f, 0.35f), 1.40f, 11f, 1f),
+            L("Arcade", "Gabinete inferior izquierdo 3 (violeta)", 1025, 1200, new Color(0.62f, 0.55f, 1f), 1.40f, 11f, 1f),
             // Cadenas de focos LED pixel art en las esquinas inferiores (pintadas en el fondo).
             L("Arcade", "LED esquina izquierda (cian)",   260, 1330, new Color(0.35f, 0.92f, 1f),  1.40f, 14f, 1.5f),
             L("Arcade", "LED esquina derecha (magenta)", 2556, 1330, new Color(1f, 0.35f, 0.86f), 1.40f, 14f, 1.5f),

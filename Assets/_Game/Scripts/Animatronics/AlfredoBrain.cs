@@ -23,6 +23,12 @@ namespace Alfredo
         protected override bool UsesEarlyBoost => false;
 
         [SerializeField] float stalkSpeedPx = 2.9f;   // patrulla (antes 2,5)
+        [Tooltip("Patrulla / caza normal por noche (px/cuadro). Posiciones: noche 1..6. La noche 6 = la 5")]
+        [SerializeField] float[] stalkPxByNight = { 2.9f, 3.85f, 4.30f, 4.70f, 5.00f, 5.00f };
+        [Tooltip("Vista por noche (px del original). Posiciones: noche 1..6. La noche 6 = la 5")]
+        [SerializeField] float[] viewPxByNight = { 650f, 780f, 880f, 960f, 1040f, 1040f };
+        /// <summary>Patrulla / caza normal: sube cada noche hasta la 5 (la 6 igual que la 5).</summary>
+        float StalkSpeed => GameUnits.Speed(stalkPxByNight[Mathf.Clamp(nightNumber, 1, stalkPxByNight.Length) - 1]);
         [SerializeField] float rushSpeedPx = 4.6f;
         [SerializeField] float rushSeconds = 9f;
         [SerializeField] Vector2 firstRushRange = new Vector2(20f, 30f);
@@ -69,6 +75,9 @@ namespace Alfredo
         protected override void OnConfigured(NightConfig night)
         {
             nightNumber = night.night;
+            // Vista propia de Alfredo, progresiva por noche (reemplaza el multiplicador general).
+            if (senses != null && senses.viewDistancePx > 0f)
+                senses.NightRange = viewPxByNight[Mathf.Clamp(nightNumber, 1, viewPxByNight.Length) - 1] / senses.viewDistancePx;
             secondsPerHour = night.secondsPerHour > 0f ? night.secondsPerHour : 70f;
             rastreoTimer = nightNumber >= trackFromNight ? TrackInterval : float.PositiveInfinity;
             rushing = false;
@@ -128,7 +137,7 @@ namespace Alfredo
             if (returningHome)
             {
                 // Dormido esta noche (o aún no despierta): vuelve al escenario tras el Rastreo.
-                if (Arrived(home, 1.2f) || !NavigateTo(home, Late(Px(stalkSpeedPx), 4.40f), dt, 0.5f)) { returningHome = false; motor.Stop(); }
+                if (Arrived(home, 1.2f) || !NavigateTo(home, StalkSpeed, dt, 0.5f)) { returningHome = false; motor.Stop(); }
                 return;
             }
 
@@ -140,7 +149,7 @@ namespace Alfredo
                 StartLaugh();
                 return;
             }
-            float stalk = Late(Px(stalkSpeedPx), 4.40f);
+            float stalk = StalkSpeed;
             if (HuntPlayer(stalk, dt)) return;
             Patrol(dt, stalk);
         }

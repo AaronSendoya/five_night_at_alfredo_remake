@@ -1,0 +1,20 @@
+{
+ "resolucion": [
+  2816,
+  1536
+ ],
+ "png_tipo_color": 2,
+ "canal_alfa": false,
+ "colores_unicos_v02": 2048,
+ "colores_unicos_original": 61417,
+ "bloques_2x2_uniformes_pct": 100.0,
+ "racha_media_original": 1.76,
+ "racha_media_v02": 3.11,
+ "luminancia_media_original": 41.8,
+ "luminancia_media_v02": 40.31,
+ "diferencia_media_por_pixel": 1.97,
+ "pixeles_con_cambio_mayor_40_pct": 0.61,
+ "sha256_original_assets": "c7b2922d9d465e20c906ed8874de7716037f13eb8909d683b588f646e0a42fdc",
+ "sha256_original_copia": "c7b2922d9d465e20c906ed8874de7716037f13eb8909d683b588f646e0a42fdc",
+ "sha256_v02": "d3879d2606ae142cde18f18c703cca3eee06a3188759f289eef47b8009e2fdea"
+}

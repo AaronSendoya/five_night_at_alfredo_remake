@@ -24,6 +24,8 @@ namespace Alfredo.EditorTools
         const float ShadowScale = 7.6f;
         const float PlayerFootWidth = 1.8f, PlayerFootHeight = 0.9f;
         static Vector2 Gm(float x, float y) => GameUnits.FromGm(x, y);
+        /// <summary>Franja negra al pie del fondo de la Oficina (filas 1436-1536 de la imagen × sy 1,1517 = 115 px del mapa).</summary>
+        const float OfficeBottomVoidGm = 115.2f;
 
         public static void Build(NightConfig[] nights)
         {
@@ -84,7 +86,10 @@ namespace Alfredo.EditorTools
                 var sr = BuilderUtil.AddSprite(go, BuilderUtil.First(z.sprite));
                 sr.sortingOrder = -30000;
                 go.isStatic = true;
-                zoneList.Add(new ZoneInfo { name = z.name, rect = new Rect(z.x / 32f, -(z.y + z.h) / 32f, z.w / 32f, z.h / 32f) });
+                // La imagen de la Oficina termina con ~100 filas negras bajo el muro inferior; como esa sala es más alta que la
+                // vista, la cámara (que se limita al rectángulo de la zona) llegaba a mostrarlas. Se recorta solo ese borde.
+                float trim = z.name == "Oficina" ? OfficeBottomVoidGm : 0f;
+                zoneList.Add(new ZoneInfo { name = z.name, rect = new Rect(z.x / 32f, -(z.y + z.h - trim) / 32f, z.w / 32f, (z.h - trim) / 32f) });
             }
             BuilderUtil.SetValue(zones, "zones", p =>
             {
@@ -394,6 +399,7 @@ namespace Alfredo.EditorTools
             OfficeDeskBuilder.Build(props, map, screenLights);
             ArcadeSoundsBuilder.Build(props, map);
             MaintenanceEmergencyBuilder.Build(lights, map);
+            AmbienceBuilder.Build(mapRoot, map, poweredLights);   // decorados y luces decorativas (mismo registro de luces)
             BuilderUtil.SetRefs(lighting, "poweredLights", poweredLights.ToArray());
 
             // ---------- Puerta de la noche 5: Cuarto secreto (arriba) <-> Sala clausurada (abajo) ----------

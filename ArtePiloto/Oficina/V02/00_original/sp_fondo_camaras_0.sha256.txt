@@ -1,0 +1,2 @@
+c7b2922d9d465e20c906ed8874de7716037f13eb8909d683b588f646e0a42fdc *Assets/_Game/Art/Backgrounds/sp_fondo_camaras/sp_fondo_camaras_0.png
+c7b2922d9d465e20c906ed8874de7716037f13eb8909d683b588f646e0a42fdc *ArtePiloto/Oficina/V02/00_original/sp_fondo_camaras_0.png

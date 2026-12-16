@@ -1,0 +1,11 @@
+{
+ "resolucion": [
+  704,
+  407
+ ],
+ "colores_unicos": 45,
+ "huerfanos_pct": 3.34,
+ "racha_media_horizontal": 6.34,
+ "sha256_v01": "87b85d79f907181403b28f571bc3c04f1819d77eff4501e58124b1f1622289c1",
+ "sha256_original_copia": "c7b2922d9d465e20c906ed8874de7716037f13eb8909d683b588f646e0a42fdc"
+}

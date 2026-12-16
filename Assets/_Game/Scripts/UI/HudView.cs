@@ -81,6 +81,8 @@ namespace Alfredo
         static readonly Color Idle = new Color(0.44f, 0.45f, 0.46f, 0.92f);
 
         float messageTimer;
+        float clockRefresh;
+        int shownNight = -1;
 
         void OnEnable()
         {
@@ -140,8 +142,15 @@ namespace Alfredo
             bool showControls = playing && !(monitor != null && monitor.IsOpen);
             if (controlsRoot != null && controlsRoot.activeSelf != showControls) controlsRoot.SetActive(showControls);
 
-            clockText.text = clock.DisplayTime;
-            nightText.text = "Noche " + gm.Night.night;
+            // Reloj y noche: solo se reescriben si cambian (antes se creaban dos textos nuevos en cada fotograma).
+            clockRefresh -= Time.unscaledDeltaTime;
+            if (clockRefresh <= 0f)
+            {
+                clockRefresh = 0.2f;
+                string t = clock.DisplayTime;
+                if (t != clockText.text) clockText.text = t;
+            }
+            if (shownNight != gm.Night.night) { shownNight = gm.Night.night; nightText.text = "Noche " + shownNight; }
             if (livesHearts != null) ShowHearts(gm.Lives);
             else if (livesText != null) livesText.text = "Vidas: " + gm.Lives;
 

@@ -37,7 +37,9 @@ namespace Alfredo
         {
             var gm = GameManager.Instance;
             if (gm == null || !gm.IsPlaying) return;
-            bool should = PowerSystem.Instance.ActiveFuses <= 2;
+            // Despierta en cualquier apagón: 2 fusibles o menos, o el interruptor general bajado (sin luz).
+            var power = PowerSystem.Instance;
+            bool should = power.ActiveFuses <= 2 || !power.HasLight;
             if (should != IsActive)
             {
                 IsActive = should;

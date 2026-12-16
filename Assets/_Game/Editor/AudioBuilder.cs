@@ -115,6 +115,9 @@ namespace Alfredo.EditorTools
                 s.quality = longClip ? 0.42f : 0.6f;
                 // Ajusta la frecuencia de muestreo al contenido real del sonido: pesa menos sin perder calidad audible.
                 s.sampleRateSetting = AudioSampleRateSetting.OptimizeSampleRate;
+                // Efectos cortos precargados: se descomprimen al cargar la escena y no al primer uso (evita tirones
+                // al esconderse, entrar a un ducto, etc.). Lo largo sigue en streaming, sin precarga.
+                s.preloadAudioData = !longClip;
                 imp.defaultSampleSettings = s;
                 bool music = System.IO.Path.GetFileName(path).StartsWith("musica_");
                 if (music) { s.loadType = AudioClipLoadType.Streaming; s.quality = 0.6f; imp.defaultSampleSettings = s; }

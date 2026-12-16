@@ -23,6 +23,9 @@ namespace Alfredo.EditorTools
             ("Maquina lateral derecha",    2673,  590, "arcade_melodia"),
             ("Gabinete inferior (cian)",   1795, 1160, "arcade_marcha"),
             ("Gabinete inferior (magenta)", 2019, 1160, "arcade_powerup"),
+            ("Gabinete inferior izquierdo 1", 555, 1160, "arcade_zumbido"),
+            ("Gabinete inferior izquierdo 2", 795, 1160, "arcade_interferencia"),
+            ("Gabinete inferior izquierdo 3", 1025, 1160, "arcade_ventilacion"),
         };
 
         public static void Build(Transform parent, MapData map)

@@ -50,7 +50,7 @@ namespace Alfredo
 
         [Header("Escondite: finge que se va")]
         [Tooltip("Distancia (mín, máx) al escondite del punto donde merodea")]
-        [SerializeField] Vector2 ambushDistance = new Vector2(11f, 18f);
+        [SerializeField] Vector2 ambushDistance = new Vector2(12.5f, 20f);
         [SerializeField] float ambushMaxSeconds = 60f;
         [Tooltip("Si te vio hace menos de esto cuando te escondes o cambias de sala, sabe dónde estás")]
         [SerializeField] float awareSeconds = 7f;
@@ -61,7 +61,7 @@ namespace Alfredo
 
         [Header("Aprendizaje: predice dónde estarás")]
         [Tooltip("Probabilidad de ir a donde predice que estarás cada vez que decide a dónde patrullar")]
-        [SerializeField, Range(0f, 1f)] float predictChance = 0.45f;
+        [SerializeField, Range(0f, 1f)] float predictChance = 0.48f;
         [Tooltip("Cada cuánto decide a dónde patrullar (segundos, mín y máx)")]
         [SerializeField] Vector2 decideEvery = new Vector2(12f, 20f);
         [Tooltip("Si te vio hace menos de esto, predice desde esa sala; si no, desde tus costumbres en general")]
@@ -266,7 +266,7 @@ namespace Alfredo
         }
 
         /// <summary>
-        /// Patrulla "inteligente": cada cierto tiempo decide a dónde ir. Con un 45 % de probabilidad usa lo que
+        /// Patrulla "inteligente": cada cierto tiempo decide a dónde ir. Con un 48 % de probabilidad usa lo que
         /// aprendió de ti (PlayerPatterns) y va a donde cree que estarás; si no, patrulla normal. No hace trampa:
         /// no sabe dónde estás ahora, solo dónde sueles estar y qué rutas sueles tomar.
         /// </summary>

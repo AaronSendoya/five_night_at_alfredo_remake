@@ -1,0 +1,470 @@
+{
+ "lienzo": [
+  704,
+  407
+ ],
+ "texel_gm": 4.348,
+ "zona": [
+  -129.0,
+  -119.0,
+  3060.9998848,
+  1768.9998336
+ ],
+ "colisiones": [
+  {
+   "tipo": "pared",
+   "capa": "Instancia_Camaras",
+   "rect": [
+    670.0,
+    137.8,
+    677.3,
+    380.6
+   ]
+  },
+  {
+   "tipo": "obstaculo",
+   "capa": "Instancia_Camaras",
+   "rect": [
+    338.8,
+    130.4,
+    346.1,
+    181.9
+   ]
+  },
+  {
+   "tipo": "obstaculo",
+   "capa": "Instancia_Camaras",
+   "rect": [
+    515.4,
+    130.4,
+    522.8,
+    285.0
+   ]
+  },
+  {
+   "tipo": "obstaculo",
+   "capa": "Instancia_Camaras",
+   "rect": [
+    471.3,
+    174.6,
+    515.4,
+    285.0
+   ]
+  },
+  {
+   "tipo": "obstaculo",
+   "capa": "Instancia_Camaras",
+   "rect": [
+    346.1,
+    174.6,
+    471.3,
+    181.9
+   ]
+  },
+  {
+   "tipo": "pared",
+   "capa": "Instancia_Camaras",
+   "rect": [
+    625.8,
+    27.4,
+    677.3,
+    137.8
+   ]
+  },
+  {
+   "tipo": "pared",
+   "capa": "Instancia_Camaras",
+   "rect": [
+    279.9,
+    27.4,
+    566.9,
+    137.8
+   ]
+  },
+  {
+   "tipo": "pared",
+   "capa": "Instancia_Camaras",
+   "rect": [
+    169.5,
+    27.4,
+    213.7,
+    137.8
+   ]
+  },
+  {
+   "tipo": "pared",
+   "capa": "Instancia_Camaras",
+   "rect": [
+    169.5,
+    130.4,
+    176.9,
+    145.1
+   ]
+  },
+  {
+   "tipo": "pared",
+   "capa": "Instancia_Camaras",
+   "rect": [
+    110.6,
+    27.4,
+    169.5,
+    167.2
+   ]
+  },
+  {
+   "tipo": "pared",
+   "capa": "Instancia_Camaras",
+   "rect": [
+    37.0,
+    27.4,
+    118.0,
+    137.8
+   ]
+  },
+  {
+   "tipo": "pared",
+   "capa": "Instancia_Camaras",
+   "rect": [
+    37.0,
+    137.8,
+    44.4,
+    380.6
+   ]
+  },
+  {
+   "tipo": "obstaculo",
+   "capa": "Instancia_Camaras",
+   "rect": [
+    44.4,
+    262.9,
+    88.5,
+    270.2
+   ]
+  },
+  {
+   "tipo": "obstaculo",
+   "capa": "Instancia_Camaras",
+   "rect": [
+    44.4,
+    336.5,
+    88.5,
+    343.8
+   ]
+  },
+  {
+   "tipo": "obstaculo",
+   "capa": "Instancia_Camaras",
+   "rect": [
+    44.4,
+    270.2,
+    88.5,
+    336.5
+   ]
+  },
+  {
+   "tipo": "obstaculo",
+   "capa": "Instancia_Camaras",
+   "rect": [
+    44.4,
+    211.4,
+    88.5,
+    218.7
+   ]
+  },
+  {
+   "tipo": "obstaculo",
+   "capa": "Instancia_Camaras",
+   "rect": [
+    44.4,
+    137.8,
+    88.5,
+    211.4
+   ]
+  },
+  {
+   "tipo": "pared",
+   "capa": "Instancia_Camaras",
+   "rect": [
+    44.4,
+    373.3,
+    670.0,
+    424.8
+   ]
+  },
+  {
+   "tipo": "pared",
+   "capa": "Instancia_Camaras",
+   "rect": [
+    213.7,
+    27.4,
+    279.9,
+    123.0
+   ]
+  },
+  {
+   "tipo": "pared",
+   "capa": "Instancia_Camaras",
+   "rect": [
+    566.9,
+    27.4,
+    625.8,
+    123.0
+   ]
+  },
+  {
+   "tipo": "obstaculo",
+   "capa": "Fix_Oficina",
+   "rect": [
+    43.9,
+    211.8,
+    89.9,
+    242.0
+   ]
+  },
+  {
+   "tipo": "obstaculo",
+   "capa": "Fix_Oficina",
+   "rect": [
+    43.9,
+    339.0,
+    89.9,
+    366.6
+   ]
+  },
+  {
+   "tipo": "obstaculo",
+   "capa": "Fix_Oficina",
+   "rect": [
+    333.9,
+    174.8,
+    469.9,
+    218.2
+   ]
+  },
+  {
+   "tipo": "obstaculo",
+   "capa": "Colision_v9",
+   "rect": [
+    404.8,
+    216.2,
+    443.9,
+    250.7
+   ]
+  },
+  {
+   "tipo": "obstaculo",
+   "capa": "Relleno_huecos",
+   "rect": [
+    44.4,
+    366.6,
+    89.9,
+    373.3
+   ]
+  }
+ ],
+ "pasos": [
+  [
+   213.7,
+   123.0,
+   279.9,
+   130.4
+  ],
+  [
+   566.9,
+   123.0,
+   625.8,
+   130.4
+  ]
+ ],
+ "puertas": [
+  {
+   "nombre": "arcade",
+   "hueco_cortina": [
+    218.7,
+    60.6,
+    273.9,
+    148.0
+   ],
+   "umbral_y": 148.0
+  },
+  {
+   "nombre": "comedor",
+   "hueco_cortina": [
+    570.3,
+    60.6,
+    625.5,
+    148.0
+   ],
+   "umbral_y": 148.0
+  }
+ ],
+ "placas": [
+  {
+   "puerta": "arcade",
+   "rect": [
+    287.1,
+    89.4,
+    301.9,
+    114.4
+   ]
+  },
+  {
+   "puerta": "comedor",
+   "rect": [
+    638.6,
+    89.4,
+    653.4,
+    114.4
+   ]
+  }
+ ],
+ "luces": [
+  {
+   "nombre": "Pantalla 1",
+   "pos": [
+    386.2,
+    132.0
+   ]
+  },
+  {
+   "nombre": "Pantalla 2",
+   "pos": [
+    422.0,
+    98.3
+   ]
+  },
+  {
+   "nombre": "Pantalla 3",
+   "pos": [
+    422.5,
+    130.9
+   ]
+  },
+  {
+   "nombre": "Pantalla 4",
+   "pos": [
+    455.0,
+    109.2
+   ]
+  },
+  {
+   "nombre": "Pantalla 5",
+   "pos": [
+    455.2,
+    136.7
+   ]
+  },
+  {
+   "nombre": "Pantalla 6",
+   "pos": [
+    483.0,
+    142.0
+   ]
+  },
+  {
+   "nombre": "Lampara de escritorio",
+   "pos": [
+    470.2,
+    159.0
+   ]
+  },
+  {
+   "nombre": "LED de pared",
+   "pos": [
+    294.2,
+    93.3
+   ]
+  }
+ ],
+ "pantallas": {
+  "mon1": [
+   373,
+   121,
+   400,
+   143
+  ],
+  "mon2": [
+   412,
+   91,
+   432,
+   106
+  ],
+  "mon3": [
+   409,
+   120,
+   436,
+   142
+  ],
+  "mon4": [
+   445,
+   102,
+   466,
+   117
+  ],
+  "mon5": [
+   445,
+   129,
+   465,
+   145
+  ],
+  "mon6_paralelogramo": [
+   [
+    475,
+    128
+   ],
+   [
+    491,
+    135
+   ],
+   [
+    491,
+    156
+   ],
+   [
+    475,
+    149
+   ]
+  ]
+ },
+ "independientes": {
+  "jugador_inicio": [
+   180.5,
+   343.8
+  ],
+  "monitor_camaras_trigger": [
+   417.9,
+   165.8
+  ],
+  "escondite": {
+   "centro": [
+    474.9,
+    237.1
+   ],
+   "radio": 25.0
+  },
+  "capa_pantallas_apagadas": [
+   371.5,
+   89.0,
+   493.5,
+   157.4
+  ],
+  "ventilador_escritorio": [
+   339.0,
+   124.0,
+   361.0,
+   155.8
+  ],
+  "telefono_contenido": [
+   338.0,
+   156.0,
+   364.4,
+   179.6
+  ],
+  "linterna_contenido": [
+   457.5,
+   306.1,
+   471.3,
+   323.1
+  ]
+ }
+}
