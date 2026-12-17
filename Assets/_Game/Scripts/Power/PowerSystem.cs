@@ -94,6 +94,7 @@ namespace Alfredo
         public bool BurnRandomFuse()
         {
             if (!BreakRandom()) return false;
+            AudioManager.PlaySfx(Sfx.FuseBurned);   // chispazo del fusible que salta en el panel
             graceTimer = graceAfterChange;
             timer = 0f;
             FuseBurned?.Invoke();

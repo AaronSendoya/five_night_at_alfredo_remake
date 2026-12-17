@@ -113,6 +113,10 @@ namespace Alfredo.EditorTools
             L("Cuarto secreto", "Aplique de pared izquierdo",  420, 440, new Color(1f, 0.84f, 0.55f), 2.00f, 20f, 2.5f),
             L("Cuarto secreto", "Aplique de pared derecho",   2380, 400, new Color(1f, 0.84f, 0.55f), 2.00f, 20f, 2.5f),
 
+            // ---------------- Entrada (bombillas de pared del fondo en (872,160) y (2302,156); la de (2196,430) está fundida) ----------------
+            L("Entrada", "Bombilla de pared izquierda", 872, 330, new Color(1f, 0.80f, 0.50f), 1.30f, 15f, 1.8f),
+            L("Entrada", "Bombilla de pared derecha",  2302, 330, new Color(1f, 0.80f, 0.50f), 1.10f, 14f, 1.6f),
+
             // ---------------- Mantenimiento ----------------
             L("Mantenimiento", "Foco de pared (nuevo)", 1232, 300, new Color(1f, 0.85f, 0.55f),  0.90f, 14f, 1.2f),
             // Apliques de pared añadidos al fondo (300,150) y (2280,150).

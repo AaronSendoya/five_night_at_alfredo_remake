@@ -29,6 +29,8 @@ namespace Alfredo
         [SerializeField] int allowedMisses = 3;
         [SerializeField] float catcherSpeed = 1500f;
         [SerializeField] Vector2 pizzaSize = new Vector2(110f, 60f);
+        [Tooltip("Segundos de instrucciones con cuenta atrás antes de que caiga la primera pizza")]
+        [SerializeField] float introSeconds = 3f;
 
         [Header("Sonido de arcade de los 80")]
         [SerializeField] AudioClip startClip;
@@ -55,6 +57,9 @@ namespace Alfredo
         bool won;
         float animTimer;
         int animFrame;
+        float introTimer;   // > 0: se muestran las instrucciones y el juego aún no empieza
+        float goTimer;      // "¡YA!" visible un instante al empezar
+        int lastCount;
 
         public bool IsOpen => player != null;
 
@@ -71,9 +76,30 @@ namespace Alfredo
             foreach (var pz in pizzas) Recycle(pz);
             pizzas.Clear(); pizzaSpeeds.Clear();
             catcher.anchoredPosition = new Vector2(0f, catcher.anchoredPosition.y);
-            centerText.text = "¡Atrapa las pizzas!\nArrastra el dedo para moverte";
+            introTimer = introSeconds; goTimer = 0f; lastCount = -1;
             RefreshTexts();
             EnsureAudio();
+            musicSource.Stop();
+            AudioManager.PlaySfx(Sfx.UiClick);
+            if (introTimer > 0f) ShowIntro(); else StartPlaying();
+        }
+
+        /// <summary>Instrucciones con cuenta atrás: no cae ninguna pizza ni se mueve el jugador hasta que termina.</summary>
+        void ShowIntro()
+        {
+            int count = Mathf.CeilToInt(introTimer);
+            if (count == lastCount) return;
+            if (lastCount > 0) PlayArcade(pickupClip, 0.7f, 0.6f);   // tic de la cuenta atrás
+            lastCount = count;
+            centerText.text = "<size=38>Arrastra el dedo a izquierda o derecha\npara moverte y atrapar las pizzas.\n"
+                            + $"Junta {pointsToWin} puntos. Si se te escapan {allowedMisses}, pierdes.</size>\n{count}";
+        }
+
+        void StartPlaying()
+        {
+            introTimer = 0f;
+            goTimer = 0.7f;
+            centerText.text = "¡YA!";
             if (startClip != null) PlayArcade(startClip, 1f); else AudioManager.PlaySfx(Sfx.UiClick);
             if (musicClip != null)
             {
@@ -145,6 +171,14 @@ namespace Alfredo
                 return;
             }
 
+            if (introTimer > 0f)
+            {
+                introTimer -= dt;
+                if (introTimer > 0f) { ShowIntro(); return; }
+                StartPlaying();
+            }
+            if (goTimer > 0f) { goTimer -= dt; if (goTimer <= 0f && !finished) centerText.text = ""; }
+
             float half = playArea.rect.width * 0.5f - catcher.rect.width * 0.5f;
             float dir = MoveInput(out float targetX, out bool hasTarget);
             Vector2 cp = catcher.anchoredPosition;
@@ -195,7 +229,6 @@ namespace Alfredo
                 }
                 if (finished) break;
             }
-            if (centerText.text.Length > 0 && score > 0) centerText.text = "";
         }
 
         float MoveInput(out float targetX, out bool hasTarget)

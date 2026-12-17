@@ -29,6 +29,8 @@ namespace Alfredo
         [SerializeField] Text victoryDetail;
         [SerializeField] GameObject nextNightButton;
         [SerializeField] ConfettiView confetti;
+        [Tooltip("Amanecer tranquilo al superar la noche (si falta, se usa el confeti de antes)")]
+        [SerializeField] DawnView dawn;
 
         [SerializeField] GameObject gameOverPanel;
         [SerializeField] Text gameOverDetail;
@@ -75,7 +77,8 @@ namespace Alfredo
                 // Última noche: sin "Siguiente noche", el botón Menú queda centrado.
                 var menuBtn = victoryPanel.transform.Find("Menu") as RectTransform;
                 if (menuBtn != null) menuBtn.anchoredPosition = new Vector2(last ? 0f : 240f, menuBtn.anchoredPosition.y);
-                if (confetti != null) confetti.Play();
+                if (dawn != null) dawn.Play(gm.Night.night, victoryDetail.text);
+                else if (confetti != null) confetti.Play();
             }
             if (s == GameState.GameOver)
             {

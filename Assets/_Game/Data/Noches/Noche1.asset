@@ -32,4 +32,6 @@ MonoBehaviour:
   fuseSpawnSeconds: 35
   maxFusesOnMap: 4
   fuseExcludedZones:
+  - Escenario
+  - Cuarto secreto
   - Sala clausurada

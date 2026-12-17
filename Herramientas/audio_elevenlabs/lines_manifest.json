@@ -1,0 +1,549 @@
+{
+ "_comment": "Voice lines (eleven_v4, saved voices from state.json). Wording is the existing game text; only eleven_v4 audio tags are added. 'fx' = animatronic chain from voice_fx.json (none for the human guard). 'replaces' = original whose loudness is matched. NOT touched on purpose: rufus_cancion.wav (Rufus speed-boost song) and snd_freddy_laugh.mp3 (Alfredo's laugh).",
+ "model": "eleven_v4",
+ "items": [
+  {
+   "group": "death",
+   "stem": "frase_alfredo_1",
+   "voice": "alfredo",
+   "fx": "alfredo",
+   "replaces": "frase_alfredo_1.wav",
+   "text": "[growls] Hush now... [shouting] the show is OVER!"
+  },
+  {
+   "group": "death",
+   "stem": "frase_alfredo_2",
+   "voice": "alfredo",
+   "fx": "alfredo",
+   "replaces": "frase_alfredo_2.wav",
+   "text": "[angry] [shouting] You were NEVER supposed to leave!"
+  },
+  {
+   "group": "death",
+   "stem": "frase_alfredo_3",
+   "voice": "alfredo",
+   "fx": "alfredo",
+   "replaces": "frase_alfredo_3.wav",
+   "text": "[menacing] [shouting] SMILE for me! [pause] FOREVER!"
+  },
+  {
+   "group": "death",
+   "stem": "frase_alfredo_4",
+   "voice": "alfredo",
+   "fx": "alfredo",
+   "replaces": "frase_alfredo_4.wav",
+   "text": "[angry] [shouting] Every guard ends up on MY stage!"
+  },
+  {
+   "group": "death",
+   "stem": "frase_bongo_1",
+   "voice": "bongo",
+   "fx": "bongo",
+   "replaces": "frase_bongo_1.wav",
+   "text": "[angry] [shouting] I heard EVERY step you took!"
+  },
+  {
+   "group": "death",
+   "stem": "frase_bongo_2",
+   "voice": "bongo",
+   "fx": "bongo",
+   "replaces": "frase_bongo_2.wav",
+   "text": "[growls] Shhh... [shouting] the music starts NOW!"
+  },
+  {
+   "group": "death",
+   "stem": "frase_bongo_3",
+   "voice": "bongo",
+   "fx": "bongo",
+   "replaces": "frase_bongo_3.wav",
+   "text": "[shouting] No more running! [menacing] PLAY with me!"
+  },
+  {
+   "group": "death",
+   "stem": "frase_bongo_4",
+   "voice": "bongo",
+   "fx": "bongo",
+   "replaces": "frase_bongo_4.wav",
+   "text": "[angry] [shouting] Your heartbeat was so... LOUD!"
+  },
+  {
+   "group": "death",
+   "stem": "frase_matilda_1",
+   "voice": "matilda",
+   "fx": "matilda",
+   "replaces": "frase_matilda_1.wav",
+   "text": "[menacing] [shouting] You look... DELICIOUS!"
+  },
+  {
+   "group": "death",
+   "stem": "frase_matilda_2",
+   "voice": "matilda",
+   "fx": "matilda",
+   "replaces": "frase_matilda_2.wav",
+   "text": "[shouting] Dinner is served! [laughs] And YOU are dinner!"
+  },
+  {
+   "group": "death",
+   "stem": "frase_matilda_3",
+   "voice": "matilda",
+   "fx": "matilda",
+   "replaces": "frase_matilda_3.wav",
+   "text": "[shouting] Stay! The kitchen never closes!"
+  },
+  {
+   "group": "death",
+   "stem": "frase_matilda_4",
+   "voice": "matilda",
+   "fx": "matilda",
+   "replaces": "frase_matilda_4.wav",
+   "text": "[menacing] [shouting] I saved you a seat... at MY table!"
+  },
+  {
+   "group": "death",
+   "stem": "frase_rufus_1",
+   "voice": "rufus",
+   "fx": "rufus",
+   "replaces": "frase_rufus_1.wav",
+   "text": "[raspy] [shouting] Ye can't hide in the DARK!"
+  },
+  {
+   "group": "death",
+   "stem": "frase_rufus_2",
+   "voice": "rufus",
+   "fx": "rufus",
+   "replaces": "frase_rufus_2.wav",
+   "text": "[shouting] AHOY... [raspy] I FOUND ye!"
+  },
+  {
+   "group": "death",
+   "stem": "frase_rufus_3",
+   "voice": "rufus",
+   "fx": "rufus",
+   "replaces": "frase_rufus_3.wav",
+   "text": "[angry] [shouting] Down into the DEEP with ye!"
+  },
+  {
+   "group": "death",
+   "stem": "frase_rufus_4",
+   "voice": "rufus",
+   "fx": "rufus",
+   "replaces": "frase_rufus_4.wav",
+   "text": "[raspy] [laughs] [shouting] Yer light can't save ye NOW!"
+  },
+  {
+   "group": "death",
+   "stem": "frase_fausto_1",
+   "voice": "fausto",
+   "fx": "fausto",
+   "replaces": "frase_fausto_1.wav",
+   "text": "[angry] [shouting] I waited so long... for YOU!"
+  },
+  {
+   "group": "death",
+   "stem": "frase_fausto_2",
+   "voice": "fausto",
+   "fx": "fausto",
+   "replaces": "frase_fausto_2.wav",
+   "text": "[menacing] [shouting] Every vent... leads back... to ME!"
+  },
+  {
+   "group": "death",
+   "stem": "frase_fausto_3",
+   "voice": "fausto",
+   "fx": "fausto",
+   "replaces": "frase_fausto_3.wav",
+   "text": "[raspy] [shouting] Hiding only makes me PATIENT!"
+  },
+  {
+   "group": "death",
+   "stem": "frase_fausto_4",
+   "voice": "fausto",
+   "fx": "fausto",
+   "replaces": "frase_fausto_4.wav",
+   "text": "[angry] [shouting] Nobody leaves this place! [pause] NOT YOU!"
+  },
+  {
+   "group": "scream",
+   "stem": "susto_alfredo",
+   "voice": "alfredo",
+   "fx": "alfredo",
+   "fx_override": {
+    "drive_db": 18,
+    "body": 1.0,
+    "dry": 0.6
+   },
+   "replaces": "ignited-freddy-jumpscare-made-with-Voicemod.mp3",
+   "text": "[deep voice] [shouting] GRRRAAAAAHHH!",
+   "mech": {
+    "ring_hz": 55,
+    "bits": 7,
+    "prompt": "Huge bear animatronic, animatronic robot jumpscare screech: blown-out electronic speaker shriek, grinding metal servos and gears, sparking static crackle, harsh and loud, no music, no human voice, deep heavy jaw clank"
+   }
+  },
+  {
+   "group": "scream",
+   "stem": "susto_bongo",
+   "voice": "bongo",
+   "fx": "bongo",
+   "fx_override": {
+    "drive_db": 16,
+    "body": 0.9,
+    "dry": 0.7
+   },
+   "replaces": "ignited-bonnie-jumpscare-made-with-Voicemod.mp3",
+   "text": "[angry] [shouting] AAAAAAAHHH!",
+   "mech": {
+    "ring_hz": 85,
+    "bits": 7,
+    "prompt": "Rabbit animatronic, animatronic robot jumpscare screech: blown-out electronic speaker shriek, grinding metal servos and gears, sparking static crackle, harsh and loud, no music, no human voice, high whining servo motor"
+   }
+  },
+  {
+   "group": "scream",
+   "stem": "susto_matilda",
+   "voice": "matilda",
+   "fx": "matilda",
+   "fx_override": {
+    "drive_db": 18,
+    "body": 0.8,
+    "dry": 0.8
+   },
+   "replaces": "ignited-chica-jumpscare-made-with-Voicemod.mp3",
+   "text": "[high voice] [shouting] EEEEEAAAAAAHHH!",
+   "mech": {
+    "ring_hz": 110,
+    "bits": 6,
+    "prompt": "Chicken animatronic, animatronic robot jumpscare screech: blown-out electronic speaker shriek, grinding metal servos and gears, sparking static crackle, harsh and loud, no music, no human voice, shrill metallic shriek and clattering metal beak"
+   }
+  },
+  {
+   "group": "scream",
+   "stem": "susto_rufus",
+   "voice": "rufus",
+   "fx": "rufus",
+   "fx_override": {
+    "drive_db": 20,
+    "body": 1.0,
+    "dry": 0.65
+   },
+   "replaces": "ignited-foxy-jumpscare-made-with-Voicemod.mp3",
+   "text": "[raspy] [shouting] ARRRRRRGHHH!",
+   "mech": {
+    "ring_hz": 70,
+    "bits": 6,
+    "prompt": "Pirate fox animatronic, animatronic robot jumpscare screech: blown-out electronic speaker shriek, grinding metal servos and gears, sparking static crackle, harsh and loud, no music, no human voice, fast ratcheting metal jaw"
+   }
+  },
+  {
+   "group": "scream",
+   "stem": "susto_fausto",
+   "voice": "fausto",
+   "fx": "fausto",
+   "fx_override": {
+    "drive_db": 22,
+    "body": 1.0,
+    "dry": 0.5
+   },
+   "replaces": "susto_fausto.wav",
+   "text": "[breathless] Hhhhhaaah... [shouting] AAAAAAHHH!",
+   "mech": {
+    "ring_hz": 45,
+    "bits": 5,
+    "prompt": "Rusted broken animatronic, animatronic robot jumpscare screech: blown-out electronic speaker shriek, grinding metal servos and gears, sparking static crackle, harsh and loud, no music, no human voice, deep grinding and garbled glitching sound"
+   }
+  },
+  {
+   "group": "hunt",
+   "stem": "caza_alfredo",
+   "voice": "alfredo",
+   "fx": "alfredo",
+   "replaces": "caza_alfredo.wav",
+   "text": "[deep voice] [growls] Mmmmmhhh... hhhhhh."
+  },
+  {
+   "group": "hunt",
+   "stem": "caza_bongo",
+   "voice": "bongo",
+   "fx": "bongo",
+   "replaces": "caza_bongo.wav",
+   "text": "[whispers] [giggles] Hehe... hehehe..."
+  },
+  {
+   "group": "hunt",
+   "stem": "caza_matilda",
+   "voice": "matilda",
+   "fx": "matilda",
+   "replaces": "caza_matilda.wav",
+   "text": "[gasps] [laughs] Ohohoho!"
+  },
+  {
+   "group": "hunt",
+   "stem": "caza_rufus",
+   "voice": "rufus",
+   "fx": "rufus",
+   "replaces": "caza_rufus.wav",
+   "text": "[raspy] [growls] Grrrrrr... arrrr."
+  },
+  {
+   "group": "hunt",
+   "stem": "caza_fausto",
+   "voice": "fausto",
+   "fx": "fausto",
+   "replaces": "caza_fausto.wav",
+   "text": "[exhales] [raspy] Hhhhhhaaaaah..."
+  },
+  {
+   "group": "shadow",
+   "stem": "voz_shadow_1",
+   "voice": "alfredo",
+   "fx": "shadow",
+   "replaces": "voz_shadow_1.wav",
+   "text": "[deep voice] [slowly] You will not be spared. You will not be saved."
+  },
+  {
+   "group": "shadow",
+   "stem": "voz_shadow_2",
+   "voice": "alfredo",
+   "fx": "shadow",
+   "replaces": "voz_shadow_2.wav",
+   "text": "[whispers] I am your wickedness made flesh."
+  },
+  {
+   "group": "shadow",
+   "stem": "voz_shadow_3",
+   "voice": "alfredo",
+   "fx": "shadow",
+   "replaces": "voz_shadow_3.wav",
+   "text": "[deep voice] I am here to claim what is left of you."
+  },
+  {
+   "group": "shadow",
+   "stem": "voz_shadow_4",
+   "voice": "alfredo",
+   "fx": "shadow",
+   "replaces": "voz_shadow_4.wav",
+   "text": "[slowly] I will vomit you back to relive your horror."
+  },
+  {
+   "group": "guard",
+   "stem": "cine_guardia_1",
+   "voice": "guard",
+   "replaces": "cine_guardia_1.wav",
+   "subtitle": "Four nights... and I'm still alive.",
+   "text": "[tired] Four nights... and I'm still alive."
+  },
+  {
+   "group": "guard",
+   "stem": "cine_guardia_2",
+   "voice": "guard",
+   "replaces": "cine_guardia_2.wav",
+   "subtitle": "That banging again? It's coming from behind the stage.",
+   "text": "[nervous] That banging again? It's coming from behind the stage."
+  },
+  {
+   "group": "guard",
+   "stem": "cine_guardia_3",
+   "voice": "guard",
+   "replaces": "cine_guardia_3.wav",
+   "subtitle": "They're still not moving... for now.",
+   "text": "[whispers] They're still not moving... for now."
+  },
+  {
+   "group": "guard",
+   "stem": "cine_guardia_4",
+   "voice": "guard",
+   "replaces": "cine_guardia_4.wav",
+   "subtitle": "In the old photos there were five. Here there are only four.",
+   "text": "[nervous] In the old photos there were five. Here there are only four."
+  },
+  {
+   "group": "guard",
+   "stem": "cine_guardia_5",
+   "voice": "guard",
+   "replaces": "cine_guardia_5.wav",
+   "subtitle": "And what are you? I never saw you on the cameras.",
+   "text": "[trembling voice] And what are you? I never saw you on the cameras."
+  },
+  {
+   "group": "guard",
+   "stem": "cine_guardia_6",
+   "voice": "guard",
+   "replaces": "cine_guardia_6.wav",
+   "subtitle": "Is that... an animatronic? Or is it just a suit?",
+   "text": "[cautiously] Is that... an animatronic? Or is it just a suit?"
+  },
+  {
+   "group": "guard",
+   "stem": "cine_guardia_7",
+   "voice": "guard",
+   "replaces": "cine_guardia_7.wav",
+   "subtitle": "No, no, no, no...",
+   "text": "[trembling voice] No, no, no, no..."
+  },
+  {
+   "group": "guard",
+   "stem": "cine_grito",
+   "voice": "guard",
+   "replaces": "cine_grito.wav",
+   "text": "[gasps] [shouting] AAAAHHH!"
+  },
+  {
+   "group": "player",
+   "stem": "cine_jadeo",
+   "voice": "guard",
+   "replaces": "cine_jadeo.wav",
+   "text": "[breathless] hah... hah... hah... hah..."
+  },
+  {
+   "group": "player",
+   "stem": "jadeo",
+   "voice": "guard",
+   "replaces": "jadeo.wav",
+   "text": "[gasps] Hah!"
+  },
+  {
+   "group": "player",
+   "stem": "respiracion_cansada",
+   "voice": "guard",
+   "replaces": "respiracion_cansada.wav",
+   "text": "[breathless] [tired] Hhh... hah... hhh... hah...",
+   "tail_fix": {
+    "cut_at": 3.13,
+    "fill_from": [
+     0.02,
+     0.62
+    ],
+    "gain_db": -4,
+    "fade_out": 0.25,
+    "_note": "Playtest 2026-12-16: final vocal 'jahh' cut; replaced by a softer copy of the first breath"
+   }
+  },
+  {
+   "group": "guard_es",
+   "stem": "cine_guardia_es_1",
+   "voice": "guard",
+   "language_code": "es",
+   "replaces": "cine_guardia_1.wav",
+   "subtitle": "Cuatro noches... y sigo vivo.",
+   "text": "[tired] Cuatro noches... y sigo vivo.",
+   "_note": "Español latinoamericano (neutro, sin vosotros ni acento de España). Se copia a v2/cine_guardia_N.wav"
+  },
+  {
+   "group": "guard_es",
+   "stem": "cine_guardia_es_2",
+   "voice": "guard",
+   "language_code": "es",
+   "replaces": "cine_guardia_2.wav",
+   "subtitle": "¿Otra vez ese golpe? Viene de atrás del escenario.",
+   "text": "[nervous] ¿Otra vez ese golpe? Viene de atrás del escenario.",
+   "_note": "Español latinoamericano (neutro, sin vosotros ni acento de España). Se copia a v2/cine_guardia_N.wav"
+  },
+  {
+   "group": "guard_es",
+   "stem": "cine_guardia_es_3",
+   "voice": "guard",
+   "language_code": "es",
+   "replaces": "cine_guardia_3.wav",
+   "subtitle": "Siguen quietos... por ahora.",
+   "text": "[whispers] Siguen quietos... por ahora.",
+   "_note": "Español latinoamericano (neutro, sin vosotros ni acento de España). Se copia a v2/cine_guardia_N.wav"
+  },
+  {
+   "group": "guard_es",
+   "stem": "cine_guardia_es_4",
+   "voice": "guard",
+   "language_code": "es",
+   "replaces": "cine_guardia_4.wav",
+   "subtitle": "En las fotos viejas eran cinco. Aquí solo hay cuatro.",
+   "text": "[nervous] En las fotos viejas eran cinco. Aquí solo hay cuatro.",
+   "_note": "Español latinoamericano (neutro, sin vosotros ni acento de España). Se copia a v2/cine_guardia_N.wav"
+  },
+  {
+   "group": "guard_es",
+   "stem": "cine_guardia_es_5",
+   "voice": "guard",
+   "language_code": "es",
+   "replaces": "cine_guardia_5.wav",
+   "subtitle": "¿Y tú qué eres? Nunca te vi en las cámaras.",
+   "text": "[trembling voice] ¿Y tú qué eres? Nunca te vi en las cámaras.",
+   "_note": "Español latinoamericano (neutro, sin vosotros ni acento de España). Se copia a v2/cine_guardia_N.wav"
+  },
+  {
+   "group": "guard_es",
+   "stem": "cine_guardia_es_6",
+   "voice": "guard",
+   "language_code": "es",
+   "replaces": "cine_guardia_6.wav",
+   "subtitle": "¿Eso es... un animatrónico? ¿O es solo un traje?",
+   "text": "[cautiously] ¿Eso es... un animatrónico? ¿O es solo un traje?",
+   "_note": "Español latinoamericano (neutro, sin vosotros ni acento de España). Se copia a v2/cine_guardia_N.wav"
+  },
+  {
+   "group": "guard_es",
+   "stem": "cine_guardia_es_7",
+   "voice": "guard",
+   "language_code": "es",
+   "replaces": "cine_guardia_7.wav",
+   "subtitle": "No, no, no, no...",
+   "text": "[trembling voice] No, no, no, no...",
+   "_note": "Español latinoamericano (neutro, sin vosotros ni acento de España). Se copia a v2/cine_guardia_N.wav"
+  },
+  {
+   "group": "intro_es",
+   "stem": "corto_inicio_guardia_1",
+   "voice": "guard",
+   "language_code": "es",
+   "target_lufs": -18,
+   "subtitle": "Turno de noche en una pizzería cerrada... ¿Qué tan difícil puede ser?",
+   "text": "[tired, to himself] Turno de noche en una pizzería cerrada... ¿Qué tan difícil puede ser?",
+   "_note": "Español latinoamericano neutro. Corto de inicio de la noche 1."
+  },
+  {
+   "group": "intro_es",
+   "stem": "corto_inicio_guardia_2",
+   "voice": "guard",
+   "language_code": "es",
+   "target_lufs": -18,
+   "subtitle": "Alfredo's Pizzería... Sigue igual que cuando era niño.",
+   "text": "[softly, nostalgic] Alfredo's Pizzería... Sigue igual que cuando era niño.",
+   "_note": "Español latinoamericano neutro. Corto de inicio de la noche 1."
+  },
+  {
+   "group": "intro_es",
+   "stem": "corto_inicio_guardia_3",
+   "voice": "guard",
+   "language_code": "es",
+   "target_lufs": -18,
+   "subtitle": "Mírenlos... todos juntos, como en las fiestas de cumpleaños.",
+   "text": "[quietly, smiling] Mírenlos... todos juntos, como en las fiestas de cumpleaños.",
+   "_note": "Español latinoamericano neutro. Corto de inicio de la noche 1."
+  },
+  {
+   "group": "intro_es",
+   "stem": "corto_inicio_guardia_4",
+   "voice": "guard",
+   "language_code": "es",
+   "target_lufs": -18,
+   "subtitle": "¿Me... estaban mirando?",
+   "text": "[whispers, uneasy] ¿Me... estaban mirando?",
+   "_note": "Español latinoamericano neutro. Corto de inicio de la noche 1."
+  },
+  {
+   "group": "intro_es",
+   "stem": "corto_inicio_guardia_5",
+   "voice": "guard",
+   "language_code": "es",
+   "target_lufs": -18,
+   "subtitle": "Bueno... solo son seis horas.",
+   "text": "[exhales, nervous] Bueno... solo son seis horas.",
+   "_note": "Español latinoamericano neutro. Corto de inicio de la noche 1."
+  }
+ ],
+ "loud_groups": {
+  "scream": -7.5,
+  "death": -11.0
+ },
+ "_loud_note": "Playtest 2026-12-16: jumpscare voices too quiet on phones (whispered lines). Compressed + raised: screams -7.5 LUFS, death lines -11 LUFS.",
+ "_shout_note": "Playtest 2026-12-16: death lines were whispered; rewritten with shouting/menacing tags (same words, subtitles unchanged).",
+ "_mech_note": "Playtest 2026-12-16: screams sounded like human monsters; mechanized (broken speaker + ring mod + bitcrush) and layered with a per-character servo screech."
+}

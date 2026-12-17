@@ -92,12 +92,15 @@ namespace Alfredo
             if (towards.sqrMagnitude > 0.0001f) attackDir = towards.normalized;
         }
 
+        bool motionSearched;
+
         void LateUpdate()
         {
             if (visual == null) return;
             attack01 = Mathf.MoveTowards(attack01, attacking ? 1f : 0f, Time.deltaTime * 6f);
             hunt01 = Mathf.MoveTowards(hunt01, HuntMode ? 1f : 0f, Time.deltaTime * 3f);
-            if (motion == null) motion = visual.GetComponent<SpriteMotion>();
+            // Se busca una sola vez (antes, sin SpriteMotion, se buscaba en cada fotograma); los tics y tirones lo reintentan de vez en cuando.
+            if (motion == null && !motionSearched) { motion = visual.GetComponent<SpriteMotion>(); motionSearched = true; }
             if (motion != null) { motion.SetAttack(attack01, attackDir); motion.Hunt01 = hunt01; }
         }
 

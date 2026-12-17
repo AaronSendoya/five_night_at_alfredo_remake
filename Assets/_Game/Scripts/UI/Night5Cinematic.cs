@@ -7,45 +7,37 @@ using UnityEngine.UI;
 namespace Alfredo
 {
     /// <summary>
-    /// Cortometraje antes de la noche 5, con la misma vista cenital del juego y sobre el mapa real.
-    /// El guardia termina la cuarta noche y oye golpes detrás del escenario; cruza el arcade y el escenario (en las
+    /// Cortometraje al empezar la noche 4, con la misma vista cenital del juego y sobre el mapa real.
+    /// El guardia termina la tercera noche y oye golpes detrás del escenario; cruza el arcade y el escenario (en las
     /// fotos viejas eran cinco animatrónicos, ahí solo hay cuatro) y entra al cuarto secreto a ver de cerca a Shadow
-    /// Alfredo. De pronto la puerta tapiada estalla en mil pedazos: al fondo de la sala clausurada, apenas
-    /// iluminado, hay un traje amarillo inmóvil: ¿animatrónico o solo un traje? Sus ojos se encienden un instante.
-    /// El guardia huye corriendo hasta la oficina, el lugar más seguro. Cierre: la silueta del nuevo animatrónico,
-    /// sin una palabra. La linterna es la misma del juego (haz, centro y halo, desde la mano).
-    /// Se reproduce siempre antes de la noche 5 y se puede saltar con el botón Saltar.
+    /// Alfredo. Algo golpea la puerta tapiada desde el otro lado, dos veces; a la tercera revienta: las tablas de la X
+    /// y los tablones salen volando, rebotan y quedan en el suelo entre una nube de polvo. Al fondo de la sala
+    /// clausurada, bajo una bombilla que se mece, hay un traje amarillo inmóvil: ¿animatrónico o solo un traje?
+    /// La cabeza se le sacude y sus ojos se encienden un instante. El guardia huye corriendo hasta la oficina.
+    /// Cierre: la silueta del nuevo animatrónico, sin una palabra.
+    /// Se reproduce siempre al empezar la noche 4 (GameManager.CinematicNight) y se puede saltar con el botón Saltar.
     /// </summary>
-    public class Night5Cinematic : MonoBehaviour
+    public class Night5Cinematic : CinematicBase
     {
-        [SerializeField] Camera cam;
-        [SerializeField] ZoneCamera zoneCamera;
-        [SerializeField] LightingController lighting;
-        [SerializeField] Light2D globalLight;
-        [Tooltip("Haz de la linterna (igual que el del juego)")]
-        [SerializeField] Light2D flashlight;
-        [Tooltip("Centro del haz (igual que el del juego)")]
-        [SerializeField] Light2D core;
-        [SerializeField] Light2D halo;
-        [SerializeField] Light2D lamp;
         [SerializeField] GameObject doorPatch;
         [SerializeField] Transform fausto;
-        [SerializeField] PlayerController player;
-
-        [Header("Guardia")]
-        [SerializeField] DirectionalSprites guardSprites;
-        [SerializeField] DirectionalSprites guardRunSprites;
-        [SerializeField] float guardScale = 4.3f;
-        [SerializeField] float guardSpeedScale = 0.55f;   // camina más despacio que en el juego: inseguro, alerta
 
         [Header("Sonido")]
         [SerializeField] AudioClip ambience;
         [SerializeField] AudioClip boards;
+        [Tooltip("Golpes contra la puerta tapiada antes de que reviente (dos impactos: al empezar y a los ~3,2 s)")]
+        [SerializeField] AudioClip thuds;
         [SerializeField] AudioClip presence;
         [SerializeField] AudioClip eyesSting;
         [SerializeField] AudioClip scream;
         [SerializeField] AudioClip panting;
         [SerializeField] AudioClip reveal;
+
+        [Header("Puerta")]
+        [Tooltip("La puerta tapiada tal como está en el fondo (mismo rectángulo que la puerta abierta): tiembla con los golpes")]
+        [SerializeField] Sprite closedDoorSprite;
+        [Tooltip("0-1: tablas de la X; 2-7: tablones de la hoja; 8 en adelante: astillas")]
+        [SerializeField] Sprite[] plankSprites;
 
         [Header("Fausto")]
         [SerializeField] Sprite faustoSprite;
@@ -53,122 +45,68 @@ namespace Alfredo
         [SerializeField] Sprite faustoEyesSprite;
         [Tooltip("Al fondo de la sala clausurada (píxeles del original)")]
         [SerializeField] Vector2 faustoDeepGm = new Vector2(4384f, 7230f);
-        [Tooltip("Voz del guardia, en orden de la historia")]
-        [SerializeField] AudioClip[] guardLines;
-        [SerializeField] string[] guardTexts;
 
-        [Header("Cámara")]
-        [SerializeField] float orthoSize = 9f;
-        [SerializeField] float followSmooth = 0.45f;
-
-        AudioSource ambSrc, fxSrc, voiceSrc, pantSrc;
-        bool running;
+        AudioSource pantSrc;
         readonly List<GameObject> debris = new List<GameObject>();
-        Sprite pixel;
-        Button skipButton;
-        Image fade;
-        Text caption, skipHint;
-        RawImage grain;
-        Texture2D grainTex;
-        Color32[] grainPx;
-        bool skip;
+        Image tint;
 
-        // Guardia del corto
-        GameObject guard;
-        SpriteFrameAnimator guardAnim;
-        HeldFlashlight guardHeld;
-        float guardAim = 0f;
-        Vector2 lastGuardPos;
-        Facing guardFacing = Facing.Up;
+        // Estado que se restaura al terminar.
+        bool doorWasOpen, eyesWereOn;
+        Vector3 faustoHome;
+        Quaternion faustoRot;
+        Light2D eyesLight;
+        EyeGlow eyeGlow;
+        readonly List<bool> doorsBefore = new List<bool>();
 
-        // Cámara
-        bool follow;
-        Vector2 camFocus, camVel, camOffset;
-        float camSize, camSizeTarget, camSizeVel;
-        float shakeAmount;
+        // Cuarto secreto (px del mapa): la puerta tapiada ocupa x 4292-4516, y 5128-5412 (pie de la puerta).
+        const float DoorGroundGmY = 5418f;
+        // Centro y ángulo (grados, y hacia arriba) de cada tabla de la X en el dibujo del fondo.
+        static readonly Vector2 PlankA = new Vector2(2976f + 1428f, 5056f + 207f);
+        static readonly Vector2 PlankB = new Vector2(2976f + 1426f, 5056f + 202f);
+        const float PlankAAngle = -39.7f, PlankBAngle = 38.8f;
 
-        static Vector2 Gm(float x, float y) => GameUnits.FromGm(x, y);
-        Vector2 GuardPos => guard != null ? (Vector2)guard.transform.position : Vector2.zero;
-        float GuardBody => 52f / 32f * guardScale * 0.5f;   // centro del cuerpo sobre los pies
+        protected override string OverlayName => "Corto noche 4";
 
-        public IEnumerator Play()
+        protected override void OnBegin()
         {
-            // Todo lo demás de la interfaz se oculta; el juego aún no está en marcha (nada se mueve).
-            var canvases = FindObjectsByType<Canvas>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
-            foreach (var c in canvases) if (c.isRootCanvas) c.enabled = false;
-            BuildOverlay();
-            ambSrc = gameObject.AddComponent<AudioSource>();
-            fxSrc = gameObject.AddComponent<AudioSource>();
-            voiceSrc = gameObject.AddComponent<AudioSource>();
             pantSrc = gameObject.AddComponent<AudioSource>();
             pantSrc.loop = true; pantSrc.clip = panting; pantSrc.volume = 0f;
-            ambSrc.loop = true; ambSrc.clip = ambience; ambSrc.volume = 0f; ambSrc.Play();
-
-            bool zc = zoneCamera.enabled, lc = lighting.enabled;
-            float prevSize = cam.orthographicSize;
-            float prevGlobal = globalLight.intensity;
-            Color prevColor = globalLight.color;
-            zoneCamera.enabled = false;
-            lighting.enabled = false;
+            ambSrc.clip = ambience; ambSrc.Play();
             globalLight.intensity = 0.3f;    // penumbra azulada: se reconocen las salas, la linterna marca el camino
             globalLight.color = new Color(0.5f, 0.58f, 0.85f);
-            camSize = camSizeTarget = orthoSize;
-            cam.orthographicSize = orthoSize;
-            lamp.enabled = false;
+            doorWasOpen = doorPatch != null && doorPatch.activeSelf;   // noche 4: tapiada; noche 5 en adelante: abierta
             if (doorPatch != null) doorPatch.SetActive(false);   // al principio la puerta sigue tapiada
-            SetPlayerVisible(false);
-            // La linterna real del jugador se apaga durante el corto (el guardia lleva la suya).
-            var playerLight = FindFirstObjectByType<Flashlight>();
-            bool playerLightActive = playerLight != null && playerLight.gameObject.activeSelf;
-            if (playerLightActive) playerLight.gameObject.SetActive(false);
-            CreateGuard();
             // Fausto se guarda donde estaba (se coloca al fondo de la sala durante el corto).
-            Vector3 faustoHome = fausto != null ? fausto.position : Vector3.zero;
+            faustoHome = fausto != null ? fausto.position : Vector3.zero;
+            faustoRot = fausto != null ? fausto.rotation : Quaternion.identity;
             var eyes = fausto != null ? fausto.Find("Ojos") : null;
-            var eyesLight = eyes != null ? eyes.GetComponent<Light2D>() : null;
-            bool eyesWereOn = eyesLight != null && eyesLight.enabled;
-            var eyeGlow = fausto != null ? fausto.GetComponentInChildren<EyeGlow>(true) : null;
-            var doorsBefore = new List<bool>();
+            eyesLight = eyes != null ? eyes.GetComponent<Light2D>() : null;
+            eyesWereOn = eyesLight != null && eyesLight.enabled;
+            eyeGlow = fausto != null ? fausto.GetComponentInChildren<EyeGlow>(true) : null;
+            doorsBefore.Clear();
             foreach (var d in OfficeDoor.All) doorsBefore.Add(d != null && d.IsClosed);
+            tint = Stretch("Tinte", screenFx).gameObject.AddComponent<Image>();
+            tint.color = Color.clear; tint.raycastTarget = false;
+        }
 
-            StartCoroutine(Grain());
-            StartCoroutine(SkipWatcher());
-
-            if (!skip) yield return Scene();
-
-            // Fin: restaura todo como estaba y deja la puerta abierta (noche 5).
-            follow = false;
-            fade.color = Color.black;
-            ambSrc.Stop(); fxSrc.Stop(); voiceSrc.Stop(); pantSrc.Stop();
-            if (fausto != null) fausto.position = faustoHome;
+        protected override void OnEnd()
+        {
+            // En la noche 4 la puerta vuelve a quedar tapiada, como manda NightGate.
+            pantSrc.Stop();
+            Destroy(pantSrc);
+            if (fausto != null) { fausto.position = faustoHome; fausto.rotation = faustoRot; }
             if (eyesLight != null) eyesLight.enabled = eyesWereOn;
             if (eyeGlow != null) { eyeGlow.Master = 1f; eyeGlow.Flash = 0f; }
             for (int i = 0; i < OfficeDoor.All.Count && i < doorsBefore.Count; i++)
                 if (OfficeDoor.All[i] != null) OfficeDoor.All[i].SetClosed(doorsBefore[i], false);
             foreach (var d in debris) if (d != null) Destroy(d);
             debris.Clear();
-            AudioManager.StopLoop(Sfx.Heartbeat);
-            if (doorPatch != null) doorPatch.SetActive(true);
-            SetFlashlight(false); lamp.enabled = false;
-            globalLight.intensity = prevGlobal; globalLight.color = prevColor;
-            cam.orthographicSize = prevSize;
-            cam.transform.rotation = Quaternion.identity;
-            if (guard != null) Destroy(guard);
-            SetPlayerVisible(true);
-            if (playerLightActive && playerLight != null) playerLight.gameObject.SetActive(true);
-            zoneCamera.enabled = zc; lighting.enabled = lc;
-            zoneCamera.Snap();
-            foreach (var c in canvases) if (c != null) c.enabled = true;
-            StopAllCoroutines();
-            if (grainTex != null) Destroy(grainTex);
-            if (glowTex != null) Destroy(glowTex);
-            if (vignetteTex != null) Destroy(vignetteTex);
-            Destroy(overlayRoot);
+            if (doorPatch != null) doorPatch.SetActive(doorWasOpen);
         }
 
-        IEnumerator Scene()
+        protected override IEnumerator Scene()
         {
-            // 1. Oficina: termina la cuarta noche; un golpe lejano detrás del escenario.
+            // 1. Oficina: termina la tercera noche; un golpe lejano detrás del escenario.
             Place(Gm(656f, 1376f), Facing.Up);
             Frame(new Vector2(0f, 1.2f), 6.2f, snap: true);
             SetFlashlight(true);
@@ -230,64 +168,15 @@ namespace Alfredo
             Frame(new Vector2(2.6f, 2.8f), orthoSize - 1.5f);
             yield return Wait(1.2f);
             yield return Say(4);                       // ¿Y tú qué cosa eres?...
-            yield return Wait(1.1f);
-
-            // La puerta tapiada estalla en mil pedazos.
-            Vector2 door = Gm(4400f, 5330f);
-            fxSrc.PlayOneShot(boards, 1f);
-            StartCoroutine(Volume(ambSrc, 0.15f, 0.2f));
-            shakeAmount = 0.9f;
-            if (doorPatch != null) doorPatch.SetActive(true);
-            SpawnDebris(door);
-            StartCoroutine(DoorFlash(door));
-            Face(Facing.Up);
-            yield return Recoil(0.9f, 0.16f);
-            follow = false;
-            yield return PanCamera(door + new Vector2(0f, -1.5f), orthoSize - 0.5f, 1.4f);
             yield return Wait(0.8f);
-            yield return FadeTo(1f, 0.35f);
 
-            // 5. Al fondo de la sala clausurada: un traje inmóvil, apenas iluminado. Sin palabras de él.
+            // Algo golpea la puerta tapiada desde el otro lado: dos golpes, y a la tercera revienta.
+            yield return DoorBurst();
             if (skip) yield break;
-            Vector2 deep = Gm(faustoDeepGm.x, faustoDeepGm.y);
-            if (fausto != null) fausto.position = deep;
-            var eyes = fausto != null ? fausto.Find("Ojos") : null;
-            var eyesLight = eyes != null ? eyes.GetComponent<Light2D>() : null;
-            if (eyesLight != null) eyesLight.enabled = false;       // apagado: parece solo un traje
-            var glow = fausto != null ? fausto.GetComponentInChildren<EyeGlow>(true) : null;
-            if (glow != null) { glow.Master = 0f; glow.Flash = 0f; }
-            float bodyH = 49f / 32f * 4.9f * 1.12f;   // sprite de Fausto: 49 px de alto
-            globalLight.intensity = 0.03f;
-            // Luz de la lámpara de lado y desde arriba: deja ver la mitad de su cuerpo, el resto en sombra.
-            lamp.enabled = true;
-            lamp.lightType = Light2D.LightType.Point;
-            lamp.transform.SetPositionAndRotation(deep + new Vector2(-4.5f, bodyH * 1.05f), Quaternion.Euler(0f, 0f, 225f));   // apunta abajo a la derecha, hacia él
-            lamp.pointLightOuterRadius = 11f; lamp.pointLightInnerRadius = 1f;
-            lamp.pointLightOuterAngle = 70f; lamp.pointLightInnerAngle = 25f;
-            lamp.intensity = 0.55f;
-            camFocus = deep + new Vector2(0.5f, bodyH * 0.55f);
-            camSize = camSizeTarget = orthoSize;
-            StartCoroutine(Volume(ambSrc, 0.08f, 0.5f));
-            if (presence != null) fxSrc.PlayOneShot(presence, 1f);
-            StartCoroutine(SlowPush(camFocus + new Vector2(0f, 0.6f), orthoSize - 2f, 7f));
-            StartCoroutine(LampWaver(7f));
-            yield return FadeTo(0f, 1.4f);
-            yield return Wait(2.2f);
-            yield return Say(5);                       // ¿Eso es... un animatrónico? ¿O es solo un traje?
-            yield return Wait(0.6f);
-            // Sus ojos se encienden un instante.
-            if (eyesSting != null) fxSrc.PlayOneShot(eyesSting, 1f);
-            yield return Wait(0.95f);
-            // Sus ojos (los del dibujo) se encienden un instante.
-            if (glow != null) { glow.Master = 1f; glow.Flash = 1f; }
-            if (eyesLight != null) eyesLight.enabled = true;
-            shakeAmount = 0.35f;
-            yield return Wait(0.45f);
-            if (glow != null) { glow.Master = 0f; glow.Flash = 0f; }
-            if (eyesLight != null) eyesLight.enabled = false;
-            lamp.enabled = false;
-            if (scream != null) voiceSrc.PlayOneShot(scream, 0.55f * SaveSystem.SfxVolume);
-            yield return Wait(0.5f);
+            yield return FadeTo(1f, 0.6f);
+
+            // 5. Al fondo de la sala clausurada: un traje inmóvil bajo una bombilla que se mece. Sin palabras de él.
+            yield return FaustoShot();
             if (skip) yield break;
 
             // 6. Huye: cortes rápidos corriendo de vuelta a la oficina.
@@ -318,52 +207,97 @@ namespace Alfredo
             yield return RevealCard();
         }
 
-        IEnumerator RunShot(Vector2 from, Vector2 to, bool sayNo)
+        // ---------- La puerta tapiada ----------
+        IEnumerator DoorBurst()
         {
+            Vector2 door = Gm(4400f, 5330f);
+            float groundY = Gm(0f, DoorGroundGmY).y;
+            // La puerta del fondo, recortada: es la que tiembla con cada golpe (encima del fondo, bajo la puerta abierta).
+            SpriteRenderer closed = null;
+            if (closedDoorSprite != null && doorPatch != null)
+            {
+                closed = WorldSprite("Puerta tapiada (corto)", closedDoorSprite, doorPatch.transform.position, -29989);
+                debris.Add(closed.gameObject);
+            }
+            Vector3 closedHome = closed != null ? closed.transform.position : Vector3.zero;
+
+            // Primer golpe: se gira hacia la puerta; polvo que cae del marco.
+            if (thuds != null) fxSrc.PlayOneShot(thuds, 1f);
+            StartCoroutine(Volume(ambSrc, 0.3f, 0.3f));
+            StartCoroutine(Jolt(closed, closedHome, 0.07f, 0.18f));
+            DustFall(door, groundY, 8);
+            shakeAmount = 0.22f;
+            yield return Wait(0.35f);
+            Face(Facing.Up);
+            follow = false;
+            Vector2 between = Vector2.Lerp(GuardPos + new Vector2(0f, 2f), door, 0.55f);
+            StartCoroutine(PanCamera(between, orthoSize, 1.6f));
+            yield return Wait(1.2f);
+            AudioManager.PlayLoop(Sfx.Heartbeat);
+            yield return Wait(1.65f);                   // segundo golpe, más fuerte (~3,2 s después del primero)
             if (skip) yield break;
-            Place(from, Facing.Down);
-            Frame(new Vector2(0f, -1.2f), orthoSize - 1.5f, snap: true);
-            shakeAmount = 0.15f;
-            yield return FadeTo(0f, 0.12f);
-            if (sayNo) StartCoroutine(Say(6, 0.1f));    // No, no, no...
-            yield return WalkTo(to, 1f, true);
-            yield return FadeTo(1f, 0.12f);
+            StartCoroutine(Jolt(closed, closedHome, 0.14f, 0.45f));
+            DustFall(door, groundY, 16);
+            shakeAmount = 0.5f;
+            yield return Recoil(0.35f, 0.25f);
+            yield return Wait(1.6f);                    // silencio: nada más se oye el corazón
+            if (skip) yield break;
+
+            // Revienta: un instante congelado y luego todo a la vez.
+            if (closed != null) closed.transform.position = closedHome + new Vector3(0f, -0.12f, 0f);
+            yield return Wait(0.07f);
+            if (boards != null) fxSrc.PlayOneShot(boards, 1f);
+            StartCoroutine(Volume(ambSrc, 0.12f, 0.2f));
+            if (closed != null) closed.enabled = false;
+            if (doorPatch != null) doorPatch.SetActive(true);
+            StartCoroutine(ScreenFlash(new Color(1f, 0.96f, 0.88f), 0.55f, 0.28f));
+            StartCoroutine(DoorFlash(door));
+            StartCoroutine(Punch(0.9f, 0.6f));
+            shakeAmount = 1.0f;
+            SpawnPlanks(groundY);
+            DustCloud(door, groundY);
+            yield return Recoil(1.1f, 0.18f);
+            yield return Wait(1.3f);                    // las tablas rebotan y se quedan en el suelo
+            // La cámara se acerca despacio al hueco oscuro, entre el polvo que todavía flota.
+            yield return PanCamera(door + new Vector2(0f, -1.2f), orthoSize - 1.2f, 2.6f);
+            yield return Wait(0.7f);
         }
 
-        IEnumerator PanCamera(Vector2 to, float size, float seconds)
+        /// <summary>La puerta salta un poco con el golpe y vuelve a su sitio.</summary>
+        IEnumerator Jolt(SpriteRenderer sr, Vector3 home, float amount, float seconds)
         {
-            Vector2 a = camFocus; float s0 = camSize;
+            if (sr == null) yield break;
             for (float t = 0f; t < seconds && !skip; t += Time.deltaTime)
             {
-                float k = Mathf.SmoothStep(0f, 1f, t / seconds);
-                camFocus = Vector2.Lerp(a, to, k);
-                camSize = camSizeTarget = Mathf.Lerp(s0, size, k);
+                float k = 1f - t / seconds;
+                sr.transform.position = home + (Vector3)(Random.insideUnitCircle * amount * k) + new Vector3(0f, -amount * 0.6f * k, 0f);
                 yield return null;
             }
+            sr.transform.position = home;
         }
 
-        IEnumerator SlowPush(Vector2 to, float size, float seconds)
+        /// <summary>Zum breve hacia dentro que vuelve solo (golpe de cámara).</summary>
+        IEnumerator Punch(float amount, float seconds)
         {
-            Vector2 a = camFocus; float s0 = camSize;
-            for (float t = 0f; t < seconds && !skip && !follow; t += Time.deltaTime)
+            float s0 = camSize;
+            for (float t = 0f; t < seconds && !skip; t += Time.deltaTime)
             {
                 float k = t / seconds;
-                camFocus = Vector2.Lerp(a, to, k);
-                camSize = camSizeTarget = Mathf.Lerp(s0, size, k);
+                camSize = camSizeTarget = s0 - amount * (1f - k) * (1f - k);
                 yield return null;
             }
+            camSize = camSizeTarget = s0;
         }
 
-        /// <summary>La lámpara vieja vibra un poco, sin parpadear del todo.</summary>
-        IEnumerator LampWaver(float seconds)
+        IEnumerator ScreenFlash(Color c, float alpha, float seconds)
         {
-            float baseI = lamp.intensity;
-            for (float t = 0f; t < seconds && !skip && lamp.enabled; t += Time.deltaTime)
+            for (float t = 0f; t < seconds && !skip; t += Time.deltaTime)
             {
-                float n = Mathf.PerlinNoise(t * 6f, 0.4f);
-                lamp.intensity = baseI * (n < 0.18f ? 0.45f : 0.85f + 0.3f * n);
+                float k = 1f - t / seconds;
+                tint.color = new Color(c.r, c.g, c.b, alpha * k * k);
                 yield return null;
             }
+            tint.color = Color.clear;
         }
 
         /// <summary>
@@ -375,66 +309,257 @@ namespace Alfredo
             lamp.lightType = Light2D.LightType.Point;
             lamp.transform.SetPositionAndRotation(at + new Vector2(0f, 0.5f), Quaternion.identity);
             lamp.pointLightOuterAngle = 360f; lamp.pointLightInnerAngle = 360f;
-            lamp.pointLightOuterRadius = 10f; lamp.pointLightInnerRadius = 1f;
+            lamp.pointLightOuterRadius = 12f; lamp.pointLightInnerRadius = 1f;
             lamp.enabled = true;
-            for (float t = 0f; t < 1.6f && !skip; t += Time.deltaTime)
+            for (float t = 0f; t < 2.2f && !skip; t += Time.deltaTime)
             {
-                float k = t / 1.6f;
-                lamp.intensity = Mathf.Lerp(2.6f, 0.45f, Mathf.Sqrt(k)) * (0.9f + 0.2f * Mathf.PerlinNoise(t * 20f, 1.3f));
+                float k = t / 2.2f;
+                lamp.intensity = Mathf.Lerp(3f, 0.4f, Mathf.Sqrt(k)) * (0.9f + 0.2f * Mathf.PerlinNoise(t * 20f, 1.3f));
                 yield return null;
             }
-            lamp.intensity = 0.45f;
+            lamp.intensity = 0.4f;
         }
 
-        Sprite softDot;
-
-        /// <summary>Astillas y polvo que salen despedidos de la puerta.</summary>
-        void SpawnDebris(Vector2 at)
+        // ---------- Tablas, astillas y polvo ----------
+        /// <summary>
+        /// Las dos tablas de la X salen de su sitio exacto del dibujo; los tablones de la hoja, de todo el hueco.
+        /// Vuelan con altura simulada (sombra en el suelo), rebotan dos veces y se quedan tiradas.
+        /// </summary>
+        void SpawnPlanks(float groundY)
         {
-            if (pixel == null)
+            if (plankSprites == null || plankSprites.Length == 0) return;
+            float doorL = Gm(4300f, 0f).x, doorR = Gm(4508f, 0f).x;
+            float doorTop = Gm(0f, 5150f).y;
+            for (int i = 0; i < plankSprites.Length; i++)
             {
-                var tex = new Texture2D(2, 2) { filterMode = FilterMode.Point };
-                tex.SetPixels(new[] { Color.white, Color.white, Color.white, Color.white }); tex.Apply();
-                pixel = Sprite.Create(tex, new Rect(0, 0, 2, 2), new Vector2(0.5f, 0.5f), 2f);
-            }
-            if (softDot == null)
-            {
-                var g = (Texture2D)GlowTexture();
-                softDot = Sprite.Create(g, new Rect(0, 0, g.width, g.height), new Vector2(0.5f, 0.5f), g.width);
-            }
-            var reference = guard.GetComponentInChildren<SpriteRenderer>();
-            for (int i = 0; i < 85; i++)
-            {
-                bool dust = i >= 60;
-                var go = new GameObject(dust ? "Polvo" : "Astilla");
-                var sr = go.AddComponent<SpriteRenderer>();
-                sr.sprite = dust ? softDot : pixel;
-                if (reference != null) { sr.sharedMaterial = reference.sharedMaterial; sr.sortingLayerID = reference.sortingLayerID; }
-                float shade = Random.Range(0.55f, 1f);
-                sr.color = dust ? new Color(0.55f, 0.52f, 0.48f, 0.55f) : new Color(0.42f * shade, 0.28f * shade, 0.16f * shade, 1f);
-                go.transform.position = at + new Vector2(Random.Range(-1.8f, 1.8f), Random.Range(-0.4f, 0.6f));
-                go.transform.localScale = dust ? Vector3.one * Random.Range(1.6f, 3.2f) : new Vector3(Random.Range(0.25f, 0.9f), Random.Range(0.1f, 0.24f), 1f);
-                go.transform.rotation = Quaternion.Euler(0f, 0f, Random.Range(0f, 360f));
-                debris.Add(go);
-                float ang = Random.Range(-160f, -20f) * Mathf.Deg2Rad;     // hacia abajo y a los lados
-                Vector2 vel = new Vector2(Mathf.Cos(ang), Mathf.Sin(ang)) * (dust ? Random.Range(2f, 5f) : Random.Range(6f, 18f));
-                StartCoroutine(FlyDebris(go.transform, sr, vel, dust));
+                if (plankSprites[i] == null) continue;
+                int copies = i >= 8 ? 5 : 1;            // astillas: varias de cada una
+                for (int c = 0; c < copies; c++)
+                {
+                    Vector2 start; float ang; float speed; float up;
+                    if (i < 2)
+                    {
+                        start = Gm(i == 0 ? PlankA.x : PlankB.x, i == 0 ? PlankA.y : PlankB.y);
+                        ang = i == 0 ? PlankAAngle : PlankBAngle;
+                        speed = Random.Range(7f, 10f); up = Random.Range(5f, 8f);
+                    }
+                    else
+                    {
+                        start = new Vector2(Random.Range(doorL, doorR), Random.Range(groundY + 0.6f, doorTop));
+                        ang = Random.Range(-18f, 18f);
+                        speed = i >= 8 ? Random.Range(12f, 20f) : Random.Range(8f, 13f);
+                        up = i >= 8 ? Random.Range(8f, 14f) : Random.Range(5f, 10f);
+                    }
+                    float dir = Random.Range(-125f, -55f) * Mathf.Deg2Rad;        // hacia la sala (abajo) y a los lados
+                    Vector2 vel = new Vector2(Mathf.Cos(dir), Mathf.Sin(dir)) * speed;
+                    var sr = WorldSprite(i < 2 ? "Tabla" : i < 8 ? "Tablon" : "Astilla", plankSprites[i], start, 0);
+                    sr.transform.rotation = Quaternion.Euler(0f, 0f, ang);
+                    var sh = WorldSprite("Sombra", SoftDot(), new Vector2(start.x, groundY), 0);
+                    sh.color = new Color(0f, 0f, 0f, 0f);
+                    float len = plankSprites[i].bounds.size.x;
+                    sh.transform.localScale = new Vector3(len * 0.9f, Mathf.Max(0.25f, len * 0.12f), 1f);
+                    debris.Add(sr.gameObject); debris.Add(sh.gameObject);
+                    StartCoroutine(FlyPiece(sr, sh, new Vector2(start.x, groundY), start.y - groundY, vel, up, Random.Range(-540f, 540f) * (i < 2 ? 0.5f : 1f)));
+                }
             }
         }
 
-        IEnumerator FlyDebris(Transform t, SpriteRenderer sr, Vector2 vel, bool dust)
+        IEnumerator FlyPiece(SpriteRenderer sr, SpriteRenderer shadow, Vector2 ground, float h, Vector2 vel, float vh, float spin)
         {
-            float spin = Random.Range(-720f, 720f);
-            float life = dust ? Random.Range(1.2f, 2.2f) : Random.Range(0.4f, 0.9f);
+            const float G = 36f;
+            int bounces = 0;
+            var t = sr.transform;
+            while (t != null)
+            {
+                float dt = Time.deltaTime;
+                vh -= G * dt;
+                h += vh * dt;
+                ground += vel * dt;
+                vel *= 1f - 0.5f * dt;                           // roce del aire
+                t.Rotate(0f, 0f, spin * dt);
+                if (h <= 0f)
+                {
+                    h = 0f;
+                    if (bounces >= 2 || Mathf.Abs(vh) < 3f)
+                    {
+                        t.position = ground;
+                        sr.sortingOrder = Mathf.RoundToInt(-ground.y * 10f) - 2;   // tirada en el suelo, bajo los pies
+                        if (shadow != null) shadow.color = new Color(0f, 0f, 0f, 0.22f);
+                        yield break;
+                    }
+                    vh = -vh * 0.32f; vel *= 0.45f; spin *= 0.35f;
+                    bounces++;
+                    if (bounces == 1) Puff(ground, 2);
+                }
+                t.position = ground + new Vector2(0f, h);
+                sr.sortingOrder = Mathf.RoundToInt(-ground.y * 10f) + 5;
+                if (shadow != null)
+                {
+                    shadow.transform.position = ground;
+                    shadow.sortingOrder = sr.sortingOrder - 1;
+                    shadow.color = new Color(0f, 0f, 0f, Mathf.Lerp(0.4f, 0.08f, Mathf.Clamp01(h / 6f)));
+                }
+                yield return null;
+            }
+        }
+
+        /// <summary>Polvo que cae del marco con un golpe.</summary>
+        void DustFall(Vector2 door, float groundY, int n)
+        {
+            for (int i = 0; i < n; i++)
+            {
+                var p = new Vector2(door.x + Random.Range(-3.2f, 3.2f), Gm(0f, 5140f).y - Random.Range(0f, 0.6f));
+                var sr = WorldSprite("Polvo", SoftDot(), p, Mathf.RoundToInt(-groundY * 10f) + 6);
+                sr.color = new Color(0.62f, 0.6f, 0.55f, 0f);
+                sr.transform.localScale = Vector3.one * Random.Range(0.35f, 0.9f);
+                debris.Add(sr.gameObject);
+                StartCoroutine(Drift(sr, new Vector2(Random.Range(-0.3f, 0.3f), -Random.Range(1.2f, 2.6f)), Random.Range(1.2f, 2.2f), 0.45f, 0.5f));
+            }
+        }
+
+        /// <summary>Nube de polvo del derrumbe: sale del hueco, se abre despacio y tarda en asentarse.</summary>
+        void DustCloud(Vector2 door, float groundY)
+        {
+            for (int i = 0; i < 34; i++)
+            {
+                var p = new Vector2(door.x + Random.Range(-3f, 3f), groundY + Random.Range(-0.5f, 3.5f));
+                var sr = WorldSprite("Polvo", SoftDot(), p, Mathf.RoundToInt(-groundY * 10f) + 8);
+                float g = Random.Range(0.42f, 0.6f);
+                sr.color = new Color(g, g * 0.96f, g * 0.9f, 0f);
+                sr.transform.localScale = Vector3.one * Random.Range(2f, 4.5f);
+                debris.Add(sr.gameObject);
+                float a = Random.Range(-150f, -30f) * Mathf.Deg2Rad;
+                Vector2 v = new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * Random.Range(1.5f, 5f);
+                StartCoroutine(Drift(sr, v, Random.Range(3f, 5.5f), Random.Range(0.35f, 0.6f), 0.45f));
+            }
+        }
+
+        void Puff(Vector2 at, int n)
+        {
+            for (int i = 0; i < n; i++)
+            {
+                var sr = WorldSprite("Polvo", SoftDot(), at + Random.insideUnitCircle * 0.4f, Mathf.RoundToInt(-at.y * 10f) + 6);
+                sr.color = new Color(0.55f, 0.53f, 0.5f, 0f);
+                sr.transform.localScale = Vector3.one * Random.Range(1f, 1.8f);
+                debris.Add(sr.gameObject);
+                StartCoroutine(Drift(sr, Random.insideUnitCircle * 1.2f, Random.Range(1f, 1.6f), 0.4f, 0.6f));
+            }
+        }
+
+        /// <summary>Una mota de polvo: aparece, se desplaza frenando, crece y se desvanece.</summary>
+        IEnumerator Drift(SpriteRenderer sr, Vector2 vel, float life, float alpha, float grow)
+        {
+            var t = sr.transform;
+            Color c = sr.color;
+            Vector3 s0 = t.localScale;
             for (float a = 0f; a < life && t != null; a += Time.deltaTime)
             {
-                float k = 1f - a / life;
-                t.position += (Vector3)(vel * k * Time.deltaTime);
-                t.Rotate(0f, 0f, spin * k * Time.deltaTime);
-                sr.sortingOrder = Mathf.RoundToInt(-t.position.y * 10f) + 5;
-                if (dust) { var c = sr.color; c.a = 0.55f * k; sr.color = c; t.localScale *= 1f + 0.6f * Time.deltaTime; }
+                float k = a / life;
+                t.position += (Vector3)(vel * (1f - k) * Time.deltaTime);
+                t.localScale = s0 * (1f + grow * k);
+                c.a = alpha * Mathf.Min(1f, a / 0.15f) * (1f - k) * (1f - k * 0.3f);
+                sr.color = c;
                 yield return null;
             }
+            if (t != null) sr.enabled = false;
+        }
+
+        // ---------- Fausto ----------
+        IEnumerator FaustoShot()
+        {
+            if (skip) yield break;
+            Vector2 deep = Gm(faustoDeepGm.x, faustoDeepGm.y);
+            if (fausto != null) fausto.position = deep;
+            if (eyesLight != null) eyesLight.enabled = false;       // apagado: parece solo un traje
+            if (eyeGlow != null) { eyeGlow.Master = 0f; eyeGlow.Flash = 0f; }
+            float bodyH = 49f / 32f * 4.9f * 1.12f;   // sprite de Fausto: 49 px de alto
+            globalLight.intensity = 0.03f;
+            // Bombilla colgada arriba a la izquierda, de lado: deja ver la mitad de su cuerpo, el resto en sombra.
+            lamp.enabled = true;
+            lamp.lightType = Light2D.LightType.Point;
+            Vector2 bulb = deep + new Vector2(-4.2f, bodyH * 1.1f);
+            lamp.transform.SetPositionAndRotation(bulb, Quaternion.Euler(0f, 0f, 225f));
+            lamp.pointLightOuterRadius = 11f; lamp.pointLightInnerRadius = 1f;
+            lamp.pointLightOuterAngle = 70f; lamp.pointLightInnerAngle = 25f;
+            lamp.intensity = 0.55f;
+            Hold(deep + new Vector2(0.5f, bodyH * 0.55f), orthoSize);
+            StartCoroutine(Volume(ambSrc, 0.08f, 0.5f));
+            if (presence != null) fxSrc.PlayOneShot(presence, 1f);
+            StartCoroutine(SlowPush(camFocus + new Vector2(0f, 0.6f), orthoSize - 2f, 7.5f));
+            StartCoroutine(SwingingBulb(bulb, 8f));
+            Motes(deep + new Vector2(-1.5f, bodyH * 0.6f));
+            yield return FadeTo(0f, 1.6f);
+            yield return Wait(2.2f);
+            yield return Say(5);                       // ¿Eso es... un animatrónico? ¿O es solo un traje?
+            yield return Wait(0.7f);
+            // La cabeza se le sacude dos veces, como un mecanismo que despierta.
+            yield return Twitch(4f, 0.07f);
+            yield return Wait(0.35f);
+            yield return Twitch(-6f, 0.09f);
+            if (eyesSting != null) fxSrc.PlayOneShot(eyesSting, 1f);
+            yield return Wait(0.9f);
+            // Sus ojos (los del dibujo) se encienden un instante: destello rojizo y la cámara se le echa encima.
+            if (eyeGlow != null) { eyeGlow.Master = 1f; eyeGlow.Flash = 1f; }
+            if (eyesLight != null) eyesLight.enabled = true;
+            StartCoroutine(ScreenFlash(new Color(0.7f, 0.05f, 0.02f), 0.3f, 0.45f));
+            StartCoroutine(PanCamera(deep + new Vector2(0f, bodyH * 0.8f), orthoSize - 3.6f, 0.14f));
+            shakeAmount = 0.35f;
+            yield return Wait(0.5f);
+            if (eyeGlow != null) { eyeGlow.Master = 0f; eyeGlow.Flash = 0f; }
+            if (eyesLight != null) eyesLight.enabled = false;
+            lamp.enabled = false;
+            if (scream != null) voiceSrc.PlayOneShot(scream, 0.55f * SaveSystem.SfxVolume);
+            yield return Wait(0.5f);
+            if (fausto != null) fausto.rotation = faustoRot;
+        }
+
+        IEnumerator Twitch(float degrees, float seconds)
+        {
+            if (fausto == null || skip) yield break;
+            fausto.rotation = faustoRot * Quaternion.Euler(0f, 0f, degrees);
+            yield return Wait(seconds);
+            fausto.rotation = faustoRot;
+        }
+
+        /// <summary>La bombilla vieja se mece colgada del cable: la luz y las sombras van y vienen; a ratos baja.</summary>
+        IEnumerator SwingingBulb(Vector2 bulb, float seconds)
+        {
+            float baseI = lamp.intensity;
+            for (float t = 0f; t < seconds && !skip && lamp.enabled; t += Time.deltaTime)
+            {
+                float sw = Mathf.Sin(t * 1.35f);
+                lamp.transform.position = bulb + new Vector2(sw * 0.8f, -Mathf.Abs(sw) * 0.12f);
+                lamp.transform.rotation = Quaternion.Euler(0f, 0f, 225f + sw * 9f);
+                float n = Mathf.PerlinNoise(t * 6f, 0.4f);
+                lamp.intensity = baseI * (n < 0.18f ? 0.45f : 0.85f + 0.3f * n);
+                yield return null;
+            }
+        }
+
+        /// <summary>Motas de polvo flotando en la luz de la bombilla.</summary>
+        void Motes(Vector2 around)
+        {
+            for (int i = 0; i < 26; i++)
+            {
+                var p = around + new Vector2(Random.Range(-4f, 3f), Random.Range(-3f, 4f));
+                var sr = WorldSprite("Mota", SoftDot(), p, 32000);
+                sr.color = new Color(0.85f, 0.85f, 0.75f, 0f);
+                sr.transform.localScale = Vector3.one * Random.Range(0.12f, 0.25f);
+                debris.Add(sr.gameObject);
+                StartCoroutine(Drift(sr, new Vector2(Random.Range(-0.25f, 0.25f), Random.Range(-0.35f, 0.1f)), Random.Range(6f, 9f), Random.Range(0.25f, 0.5f), 0f));
+            }
+        }
+
+        IEnumerator RunShot(Vector2 from, Vector2 to, bool sayNo)
+        {
+            if (skip) yield break;
+            Place(from, Facing.Down);
+            Frame(new Vector2(0f, -1.2f), orthoSize - 1.5f, snap: true);
+            shakeAmount = 0.15f;
+            yield return FadeTo(0f, 0.12f);
+            if (sayNo) StartCoroutine(Say(6, 0.1f));    // No, no, no...
+            yield return WalkTo(to, 1f, true);
+            yield return FadeTo(1f, 0.12f);
         }
 
         /// <summary>Negro; aparece despacio la silueta de Fausto, casi a oscuras, y sus ojos se encienden. Sin palabras.</summary>
@@ -489,423 +614,6 @@ namespace Alfredo
             if (eyes != null) eyes.color = new Color(1f, 1f, 1f, 0f);
             img.color = Color.black;
             yield return Wait(1.2f);
-        }
-
-        Texture2D glowTex;
-        Texture GlowTexture()
-        {
-            if (glowTex != null) return glowTex;
-            const int N = 64;
-            glowTex = new Texture2D(N, N, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
-            var px = new Color32[N * N];
-            for (int y = 0; y < N; y++)
-                for (int x = 0; x < N; x++)
-                {
-                    float d = Vector2.Distance(new Vector2(x + 0.5f, y + 0.5f), new Vector2(N / 2f, N / 2f)) / (N / 2f);
-                    float a = Mathf.Clamp01(1f - d); a = a * a;
-                    px[y * N + x] = new Color32(255, 255, 255, (byte)(a * 255f));
-                }
-            glowTex.SetPixels32(px); glowTex.Apply(false);
-            return glowTex;
-        }
-
-        // ---------- Voz del guardia ----------
-        IEnumerator Say(int i, float tail = 0.35f)
-        {
-            if (skip || guardTexts == null || i >= guardTexts.Length) yield break;
-            var clip = guardLines != null && i < guardLines.Length ? guardLines[i] : null;
-            if (clip != null) voiceSrc.PlayOneShot(clip, SaveSystem.SfxVolume);
-            yield return Caption(guardTexts[i], clip != null ? clip.length + tail : 2.4f, true);
-        }
-
-        IEnumerator SayAfter(int i, float delay)
-        {
-            yield return Wait(delay);
-            yield return Say(i);
-        }
-
-        // ---------- Guardia ----------
-        void CreateGuard()
-        {
-            SpriteRenderer reference = player != null ? player.GetComponentInChildren<SpriteRenderer>(true) : null;
-            guard = new GameObject("Guardia (corto)");
-            var visual = new GameObject("Visual");
-            visual.transform.SetParent(guard.transform, false);
-            visual.transform.localScale = new Vector3(guardScale, guardScale, 1f);
-            var sr = visual.AddComponent<SpriteRenderer>();
-            if (reference != null) { sr.sharedMaterial = reference.sharedMaterial; sr.sortingLayerID = reference.sortingLayerID; }
-            guardAnim = visual.AddComponent<SpriteFrameAnimator>();
-            guardAnim.SetFrames(guardSprites.Get(guardFacing), false);
-            guardAnim.StepAdvanced += s => { if ((s & 1) == 1 && !skip) AudioManager.PlayStep(running ? 1f : 0.5f); };
-            visual.AddComponent<SpriteMotion>().ConfigurePixelPerfect();
-            // La misma linterna en la mano que el jugador (gira 360° y la luz sale de su lente).
-            var template = player != null ? player.GetComponentInChildren<HeldFlashlight>(true) : null;
-            if (template != null) guardHeld = HeldFlashlight.CloneOnto(template, sr);
-            guard.AddComponent<YSort>();
-        }
-
-        void SetPlayerVisible(bool visible)
-        {
-            if (player == null) return;
-            foreach (var r in player.GetComponentsInChildren<SpriteRenderer>(true)) r.enabled = visible;
-        }
-
-        void Place(Vector2 p, Facing f)
-        {
-            guard.transform.position = p;
-            lastGuardPos = p;
-            Face(f);
-            guardAim = f.ToAngle();
-            guardAnim.Play(false);
-        }
-
-        void Face(Facing f)
-        {
-            guardFacing = f;
-            guardAnim.SetFrames((running ? guardRunSprites : guardSprites).Get(f), true);
-        }
-
-        IEnumerator Look(Facing f, float hold)
-        {
-            Face(f);
-            yield return Wait(hold);
-        }
-
-        /// <summary>Camina por el mapa (ruta A* de la NavGrid: rodea muebles y paredes).</summary>
-        IEnumerator WalkTo(Vector2 target, float speedScale = 1f, bool run = false)
-        {
-            running = run;
-            Face(guardFacing);
-            var path = new List<Vector2>();
-            if (NavGrid.Instance == null || !NavGrid.Instance.FindPath(GuardPos, target, path) || path.Count == 0)
-            {
-                path.Clear();
-                path.Add(target);
-            }
-            float speed = run ? GameUnits.Speed(6f) * 1.55f * speedScale : GameUnits.Speed(6f) * guardSpeedScale * speedScale;
-            guardAnim.fps = run ? 13f : 8f * guardSpeedScale * speedScale;
-            guardAnim.Play(true);
-            foreach (var wp in path)
-            {
-                while (!skip)
-                {
-                    Vector2 p = GuardPos;
-                    Vector2 d = wp - p;
-                    float step = speed * Time.deltaTime;
-                    if (d.magnitude <= step) { guard.transform.position = wp; break; }
-                    Vector2 dir = d.normalized;
-                    var f = FacingUtil.FromVector(dir, guardFacing);
-                    if (f != guardFacing) Face(f);
-                    guard.transform.position = p + dir * step;
-                    yield return null;
-                }
-                if (skip) break;
-            }
-            guardAnim.Play(false);
-            if (running) { running = false; Face(guardFacing); }
-        }
-
-        /// <summary>Retrocede de golpe mirando al frente (susto).</summary>
-        IEnumerator Recoil(float distance, float seconds)
-        {
-            Vector2 a = GuardPos, b = a + Vector2.down * distance;
-            guardAnim.fps = 14f;
-            guardAnim.Play(true);
-            for (float t = 0f; t < seconds && !skip; t += Time.deltaTime)
-            {
-                guard.transform.position = Vector2.Lerp(a, b, Mathf.SmoothStep(0f, 1f, t / seconds));
-                yield return null;
-            }
-            guard.transform.position = b;
-            guardAnim.Play(false);
-        }
-
-        /// <summary>Mismos valores que la linterna del juego a oscuras: haz 2,3, centro 1,6 y halo 0,45.</summary>
-        void SetFlashlight(bool on)
-        {
-            if (flashlight != null) { flashlight.enabled = on; flashlight.intensity = 2.3f; }
-            if (core != null) { core.enabled = on; core.intensity = 1.6f; }
-            if (halo != null) { halo.enabled = on; halo.intensity = 0.45f; }
-        }
-
-        /// <summary>Mano que sostiene la linterna, en píxeles del sprite (32x52, origen en los pies). Igual que Flashlight.</summary>
-        static Vector2 HandOffset(Facing f)
-        {
-            switch (f)
-            {
-                case Facing.Down: return new Vector2(5f, 12f);
-                case Facing.Up: return new Vector2(-5f, 16f);
-                case Facing.Right: return new Vector2(9f, 13.5f);
-                default: return new Vector2(-9f, 13.5f);
-            }
-        }
-
-        // ---------- Cámara ----------
-        /// <summary>Encuadre de la toma: desplazamiento respecto a los pies del guardia y tamaño.</summary>
-        void Frame(Vector2 offset, float size, bool snap = false)
-        {
-            camOffset = offset;
-            camSizeTarget = size;
-            follow = true;
-            if (snap)
-            {
-                camFocus = GuardPos + offset;
-                camVel = Vector2.zero;
-                camSize = size;
-                camSizeVel = 0f;
-            }
-        }
-
-        void LateUpdate()
-        {
-            if (guard == null) return;
-            float dt = Time.deltaTime;
-
-            // Linterna: igual que en el juego (nace en la mano y apunta a donde mira).
-            // Apunta hacia donde camina (360°), girando como una mano y sin salirse del lado del cuerpo.
-            Vector2 gp = GuardPos, mv = gp - lastGuardPos;
-            lastGuardPos = gp;
-            float aimTarget = guardAnim.IsPlaying && mv.sqrMagnitude > 1e-6f && mv.sqrMagnitude < 1f ? Mathf.Atan2(-mv.x, mv.y) * Mathf.Rad2Deg : guardFacing.ToAngle();
-            guardAim = Mathf.MoveTowardsAngle(guardAim, aimTarget, 600f * dt);
-            float faceAng = guardFacing.ToAngle();
-            guardAim = Mathf.Repeat(faceAng + Mathf.Clamp(Mathf.DeltaAngle(faceAng, guardAim), -70f, 70f), 360f);
-            Vector2 lens;
-            if (guardHeld != null)
-            {
-                guardHeld.Visible = true;
-                guardHeld.Angle = guardAim;
-                guardHeld.Behind = guardFacing == Facing.Up;
-                lens = guardHeld.LensWorld;
-            }
-            else lens = GuardPos + HandOffset(guardFacing) * (guardScale / 32f);
-            if (flashlight != null) flashlight.transform.parent.SetPositionAndRotation(lens, Quaternion.Euler(0f, 0f, guardAim));
-            // Misma variación mínima de bombilla que la linterna del juego.
-            if (flashlight != null && flashlight.enabled)
-            {
-                float k = 1f + (Mathf.PerlinNoise(Time.time * 7f, 0.3f) - 0.5f) * 0.06f;
-                flashlight.intensity = 2.3f * k;
-                if (core != null) core.intensity = 1.6f * k;
-                if (halo != null) halo.intensity = 0.45f * k;
-            }
-
-            if (follow)
-            {
-                Vector2 lead = guardAnim.IsPlaying ? guardFacing.ToVector() * 1.2f : Vector2.zero;
-                camFocus = Vector2.SmoothDamp(camFocus, GuardPos + camOffset + lead, ref camVel, followSmooth);
-                camSize = Mathf.SmoothDamp(camSize, camSizeTarget, ref camSizeVel, 0.9f);
-            }
-            // Cámara en mano muy leve: casi imperceptible, pero quita la rigidez.
-            float tt = Time.time;
-            Vector2 drift = new Vector2(Mathf.PerlinNoise(tt * 0.35f, 3.1f) - 0.5f, Mathf.PerlinNoise(7.7f, tt * 0.3f) - 0.5f) * 0.25f;
-            shakeAmount = Mathf.MoveTowards(shakeAmount, 0f, dt * 1.2f);
-            Vector2 shake = shakeAmount > 0f ? Random.insideUnitCircle * shakeAmount : Vector2.zero;
-            Vector2 p = ClampToZone(camFocus, camSize) + drift + shake;
-            cam.orthographicSize = camSize;
-            cam.transform.position = new Vector3(p.x, p.y, -10f);
-        }
-
-        /// <summary>Que el encuadre no muestre el vacío fuera de la sala.</summary>
-        Vector2 ClampToZone(Vector2 c, float size)
-        {
-            var zones = MapZones.Instance;
-            var z = zones != null ? zones.ZoneAt(follow ? GuardPos : camFocus) : null;
-            if (z == null) return c;
-            float hh = size, hw = size * cam.aspect;
-            Rect r = z.rect;
-            c.x = r.width > hw * 2f ? Mathf.Clamp(c.x, r.xMin + hw, r.xMax - hw) : r.center.x;
-            c.y = r.height > hh * 2f ? Mathf.Clamp(c.y, r.yMin + hh, r.yMax - hh) : r.center.y;
-            return c;
-        }
-
-        IEnumerator Wait(float s) { for (float t = 0f; t < s && !skip; t += Time.deltaTime) yield return null; }
-
-        IEnumerator FadeTo(float alpha, float seconds)
-        {
-            float a0 = fade.color.a;
-            for (float t = 0f; t < seconds && !skip; t += Time.deltaTime)
-            {
-                fade.color = new Color(0f, 0f, 0f, Mathf.Lerp(a0, alpha, t / seconds));
-                yield return null;
-            }
-            fade.color = new Color(0f, 0f, 0f, alpha);
-        }
-
-        IEnumerator Volume(AudioSource s, float target, float seconds)
-        {
-            float v0 = s.volume;
-            target *= SaveSystem.AmbienceVolume;
-            for (float t = 0f; t < seconds; t += Time.deltaTime) { s.volume = Mathf.Lerp(v0, target, t / seconds); yield return null; }
-            s.volume = target;
-        }
-
-        /// <param name="guard">true = habla el guardia (blanco, normal); false = Fausto o un rótulo (cálido, en cursiva).</param>
-        IEnumerator Caption(string text, float seconds, bool guard = false)
-        {
-            caption.text = text;
-            caption.fontStyle = guard ? FontStyle.Normal : FontStyle.Italic;
-            Color baseColor = guard ? new Color(0.95f, 0.95f, 0.95f) : new Color(0.92f, 0.86f, 0.78f);
-            for (float t = 0f; t < seconds && !skip; t += Time.deltaTime)
-            {
-                float a = Mathf.Min(1f, t / 0.25f) * Mathf.Min(1f, (seconds - t) / 0.35f);
-                caption.color = new Color(baseColor.r, baseColor.g, baseColor.b, a);
-                yield return null;
-            }
-            if (caption.text == text) caption.text = "";
-        }
-
-        /// <summary>El botón Saltar aparece al segundo; el botón Atrás de Android (Escape) también salta.</summary>
-        IEnumerator SkipWatcher()
-        {
-            yield return new WaitForSeconds(1f);
-            if (skipButton != null) skipButton.gameObject.SetActive(true);
-            while (!skip)
-            {
-                if (Input.GetKeyDown(KeyCode.Escape)) Skip();
-                yield return null;
-            }
-        }
-
-        void Skip()
-        {
-            if (skip) return;
-            skip = true;
-            if (voiceSrc != null) voiceSrc.Stop();
-            AudioManager.PlaySfx(Sfx.UiClick);
-            if (skipButton != null) skipButton.interactable = false;
-        }
-
-        // ---------- Capa visual: barras de cine, viñeta, grano y fundidos ----------
-        GameObject overlayRoot;
-
-        void BuildOverlay()
-        {
-            overlayRoot = new GameObject("Corto noche 5", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
-            var canvas = overlayRoot.GetComponent<Canvas>();
-            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-            canvas.sortingOrder = 950;
-            var scaler = overlayRoot.GetComponent<CanvasScaler>();
-            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution = new Vector2(1920f, 1080f);
-            scaler.matchWidthOrHeight = 1f;
-
-            var v = Stretch("Viñeta").gameObject.AddComponent<RawImage>();
-            v.texture = VignetteTexture();
-            v.color = new Color(0f, 0f, 0f, 0.85f);
-            v.raycastTarget = false;
-            grain = Stretch("Grano").gameObject.AddComponent<RawImage>();
-            grain.color = new Color(1f, 1f, 1f, 0.025f);   // grano sutil: la escena es oscura y el ruido no debe taparla
-            grain.raycastTarget = false;
-            Bar("Barra arriba", 1f);
-            Bar("Barra abajo", 0f);
-            fade = Stretch("Fundido").gameObject.AddComponent<Image>();
-            fade.color = Color.black;
-            fade.raycastTarget = false;
-            caption = Label("Texto", new Vector2(0.5f, 0f), new Vector2(0f, 150f), 40, FontStyle.Italic);
-            skipHint = Label("Saltar (texto)", new Vector2(1f, 0f), new Vector2(-180f, 50f), 24, FontStyle.Normal);
-            skipHint.text = "";
-            BuildSkipButton();
-        }
-
-        /// <summary>Botón Saltar abajo a la derecha, sobre la barra de cine: opcional, no se salta por accidente.</summary>
-        void BuildSkipButton()
-        {
-            var go = new GameObject("Boton saltar", typeof(RectTransform), typeof(Image), typeof(Button), typeof(Outline));
-            go.transform.SetParent(overlayRoot.transform, false);
-            var rt = (RectTransform)go.transform;
-            rt.anchorMin = rt.anchorMax = new Vector2(1f, 0f);
-            rt.pivot = new Vector2(1f, 0f);
-            rt.anchoredPosition = new Vector2(-40f, 22f);
-            rt.sizeDelta = new Vector2(250f, 78f);
-            var img = go.GetComponent<Image>();
-            img.color = new Color(0f, 0f, 0f, 0.55f);
-            go.GetComponent<Outline>().effectColor = new Color(1f, 1f, 1f, 0.45f);
-            skipButton = go.GetComponent<Button>();
-            skipButton.onClick.AddListener(Skip);
-            var label = new GameObject("Texto", typeof(RectTransform), typeof(Text));
-            label.transform.SetParent(go.transform, false);
-            var lrt = (RectTransform)label.transform;
-            lrt.anchorMin = Vector2.zero; lrt.anchorMax = Vector2.one; lrt.offsetMin = lrt.offsetMax = Vector2.zero;
-            var t = label.GetComponent<Text>();
-            t.font = GameFonts.Bold;
-            t.text = "SALTAR  \u25BA";
-            t.fontSize = 32;
-            t.alignment = TextAnchor.MiddleCenter;
-            t.color = new Color(1f, 1f, 1f, 0.9f);
-            t.raycastTarget = false;
-            go.SetActive(false);
-        }
-
-        Texture2D vignetteTex;
-        Texture2D VignetteTexture()
-        {
-            const int W = 128, H = 72;
-            vignetteTex = new Texture2D(W, H, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
-            var px = new Color32[W * H];
-            for (int y = 0; y < H; y++)
-                for (int x = 0; x < W; x++)
-                {
-                    float dx = (x + 0.5f) / W * 2f - 1f, dy = (y + 0.5f) / H * 2f - 1f;
-                    float d = Mathf.Sqrt(dx * dx * 0.8f + dy * dy * 1.1f);
-                    float a = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.55f, 1.25f, d));
-                    px[y * W + x] = new Color32(255, 255, 255, (byte)(a * 255f));
-                }
-            vignetteTex.SetPixels32(px);
-            vignetteTex.Apply(false);
-            return vignetteTex;
-        }
-
-        RectTransform Stretch(string n)
-        {
-            var go = new GameObject(n, typeof(RectTransform));
-            go.transform.SetParent(overlayRoot.transform, false);
-            var rt = (RectTransform)go.transform;
-            rt.anchorMin = Vector2.zero; rt.anchorMax = Vector2.one; rt.offsetMin = rt.offsetMax = Vector2.zero;
-            return rt;
-        }
-
-        RectTransform Bar(string n, float y)
-        {
-            var rt = Stretch(n);
-            rt.anchorMin = new Vector2(0f, y); rt.anchorMax = new Vector2(1f, y);
-            rt.pivot = new Vector2(0.5f, y);
-            rt.sizeDelta = new Vector2(0f, 120f);
-            var img = rt.gameObject.AddComponent<Image>();
-            img.color = Color.black; img.raycastTarget = false;
-            return rt;
-        }
-
-        Text Label(string n, Vector2 anchor, Vector2 pos, int size, FontStyle style)
-        {
-            var go = new GameObject(n, typeof(RectTransform));
-            go.transform.SetParent(overlayRoot.transform, false);
-            var rt = (RectTransform)go.transform;
-            rt.anchorMin = rt.anchorMax = anchor; rt.anchoredPosition = pos; rt.sizeDelta = new Vector2(1600f, 90f);
-            var t = go.AddComponent<Text>();
-            t.fontSize = size; t.fontStyle = style; t.alignment = TextAnchor.MiddleCenter;
-            GameFonts.Apply(t);
-            t.horizontalOverflow = HorizontalWrapMode.Overflow;
-            t.raycastTarget = false; t.text = "";
-            go.AddComponent<Shadow>().effectColor = Color.black;
-            return t;
-        }
-
-        IEnumerator Grain()
-        {
-            grainTex = new Texture2D(240, 135, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point };
-            grainPx = new Color32[240 * 135];
-            grain.texture = grainTex;
-            while (true)
-            {
-                for (int i = 0; i < grainPx.Length; i++) { byte b = (byte)Random.Range(40, 150); grainPx[i] = new Color32(b, b, b, 255); }
-                grainTex.SetPixels32(grainPx);
-                grainTex.Apply(false);
-                yield return new WaitForSeconds(0.05f);
-            }
-        }
-
-        void OnDestroy()
-        {
-            if (vignetteTex != null) Destroy(vignetteTex);
         }
     }
 }

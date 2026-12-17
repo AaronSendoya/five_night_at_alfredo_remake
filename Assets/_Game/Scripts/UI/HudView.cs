@@ -107,7 +107,8 @@ namespace Alfredo
         {
             if (messageText == null) return;
             messageText.text = text;
-            messageTimer = 3f;
+            // Los avisos cortos duran 3 s; los textos largos (easter eggs) lo justo para leerlos.
+            messageTimer = Mathf.Clamp(text.Length * 0.065f, 3f, 7f);
         }
 
         readonly System.Collections.Generic.List<Image> hearts = new System.Collections.Generic.List<Image>();
@@ -134,6 +135,9 @@ namespace Alfredo
             for (int i = 0; i < hearts.Count; i++) hearts[i].gameObject.SetActive(i < lives);
         }
 
+        int shownLivesText = int.MinValue;
+        int shownFusesKey = int.MinValue;
+
         void Update()
         {
             var gm = GameManager.Instance;
@@ -152,10 +156,17 @@ namespace Alfredo
             }
             if (shownNight != gm.Night.night) { shownNight = gm.Night.night; nightText.text = "Noche " + shownNight; }
             if (livesHearts != null) ShowHearts(gm.Lives);
-            else if (livesText != null) livesText.text = "Vidas: " + gm.Lives;
+            else if (livesText != null && shownLivesText != gm.Lives) { shownLivesText = gm.Lives; livesText.text = "Vidas: " + shownLivesText; }
 
+            if (PowerSystem.Instance == null) return;
             int active = PowerSystem.Instance.ActiveFuses;
-            fusesText.text = $"Fusibles: {player.Inventory.Fuses}/{player.Inventory.MaxFuses}   Panel: {active}/{PowerSystem.FuseCount}";
+            // Solo se reescribe si cambia algún número (antes se creaba un texto nuevo en cada fotograma).
+            int fusesKey = (player.Inventory.Fuses * 100 + player.Inventory.MaxFuses) * 100 + active;
+            if (fusesKey != shownFusesKey)
+            {
+                shownFusesKey = fusesKey;
+                fusesText.text = $"Fusibles: {player.Inventory.Fuses}/{player.Inventory.MaxFuses}   Panel: {active}/{PowerSystem.FuseCount}";
+            }
             switch (PowerSystem.Instance.State)
             {
                 case PowerState.On: powerText.text = "Luz: normal"; powerText.color = new Color(0.75f, 0.75f, 0.75f); break;

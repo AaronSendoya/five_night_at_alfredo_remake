@@ -38,6 +38,16 @@ namespace Alfredo
             SoundFalloff.Log($"Ruido al máximo (F10): lo oyeron {heard}", true);
         }
 
+        /// <summary>Un ruido de golpe (romper un vaso): el medidor salta al rojo y los que estén cerca lo oyen.</summary>
+        public void MakeNoise()
+        {
+            Noise01 = 1f;
+            alertTimer = alertCooldown;
+            int heard = director != null ? director.NoiseAlert(player, huntSeconds) : 0;
+            HudMessages.Show(heard > 0 ? "¡Te oyeron! Vienen hacia ti" : "Demasiado ruido...");
+            SoundFalloff.Log($"Ruido de golpe: lo oyeron {heard}", true);
+        }
+
         public void ResetNoise() { Noise01 = 0f; runTime = 0f; alertTimer = 0f; }
 
         void Update()

@@ -26,11 +26,16 @@ namespace Alfredo
         [SerializeField] float bodyHeight = 7.2f;
 
         [Header("Canción en la oscuridad")]
-        [Tooltip("Suena mientras patrulla en un apagón")]
+        [Tooltip("Suena en los apagones, tanto patrullando como cazando")]
         [SerializeField] AudioClip songClip;
-        [SerializeField] float songEveryGameMinutes = 10f;
-        [Tooltip("Velocidad extra al PATRULLAR mientras suena (no afecta a la caza)")]
+        [Tooltip("Cada cuántos minutos del juego vuelve a cantar (contados desde que empieza la canción anterior)")]
+        [SerializeField] float songEveryGameMinutes = 8f;
+        [Tooltip("Segundos desde que empieza el apagón hasta la primera canción")]
+        [SerializeField] float songFirstDelaySeconds = 2f;
+        [Tooltip("Velocidad extra al PATRULLAR mientras suena")]
         [SerializeField] float songSpeedMultiplier = 1.5f;
+        [Tooltip("Velocidad extra al CAZAR mientras suena")]
+        [SerializeField] float songHuntSpeedMultiplier = 1.5f;
         [SerializeField] float songHearRange = 220f;     // ~2 salas; más lejos queda un hilo de volumen
         [SerializeField, Range(0f, 1f)] float songFarVolume = 0.1f;
         [SerializeField, Range(0f, 1f)] float songVolume = 1f;
@@ -43,6 +48,7 @@ namespace Alfredo
         AudioSource songSource;
         bool SongPlaying => songLeft > 0f;
         bool retreating;
+        bool wasDark;
 
         protected override bool CanCatch => !retreating;
         bool AtHome => Arrived(home, 1.5f);
@@ -56,7 +62,8 @@ namespace Alfredo
         protected override void OnConfigured(NightConfig night)
         {
             secondsPerHour = night.secondsPerHour > 0f ? night.secondsPerHour : 70f;
-            songTimer = SongInterval * 0.5f;
+            songTimer = songFirstDelaySeconds;
+            wasDark = false;
             StopSong();
         }
 
@@ -72,17 +79,35 @@ namespace Alfredo
                 songSource.spatialBlend = 0f;
             }
             songSource.clip = songClip;
-            songSource.Play();
-            UpdateSongVolumeNow();
-            SoundFalloff.Log($"Canción de Rufus: vol {songSource.volume:0.00}", true);
             songLeft = songClip.length;
             songTimer = SongInterval;
+            UpdateSongVolume();   // volumen correcto desde el primer fotograma
+            songSource.Play();
+            SoundFalloff.Log($"Canción de Rufus: vol {songSource.volume:0.00}", true);
         }
 
-        void UpdateSongVolumeNow()
+        /// <summary>
+        /// La canción se gestiona aparte de las decisiones de Think: suena en cualquier apagón mientras Rufus está
+        /// activo (patrullando, cazando o volviendo a su sitio), así el temporizador ya no se queda parado al cazar.
+        /// </summary>
+        void TickSong(float dt)
         {
-            songLeft = songClip.length;
-            UpdateSongVolume();
+            bool dark = IsActive && !PowerSystem.Instance.HasLight;
+            if (!dark)
+            {
+                if (SongPlaying) StopSong();
+                wasDark = false;
+                return;
+            }
+            if (!wasDark) { wasDark = true; songTimer = Mathf.Min(songTimer, songFirstDelaySeconds); }   // acaba de irse la luz
+            songTimer -= dt;
+            if (SongPlaying)
+            {
+                songLeft -= dt;
+                UpdateSongVolume();
+                if (songLeft <= 0f) StopSong();
+            }
+            else if (songTimer <= 0f) StartSong();
         }
 
         void StopSong()
@@ -103,6 +128,8 @@ namespace Alfredo
         protected override void OnResetToHome()
         {
             StopSong();
+            songTimer = songFirstDelaySeconds;
+            wasDark = false;
             huntTimer = 0f; homeTimer = 0f; retreating = false;
         }
 
@@ -114,11 +141,12 @@ namespace Alfredo
             return flashlight.Illuminates(p + Vector2.up * bodyHeight * 0.12f) || flashlight.Illuminates(p + Vector2.up * bodyHeight * 0.48f) || flashlight.Illuminates(p + Vector2.up * bodyHeight * 0.82f);
         }
 
+        // Cada fotograma de juego, también si Think no corre (p. ej. mientras se aparta de una puerta).
+        protected override void AlwaysTick(float dt) => TickSong(dt);
+
         protected override void Think(float dt)
         {
             bool lit = Lit();
-            if (SongPlaying) { songLeft -= dt; UpdateSongVolume(); if (songLeft <= 0f) StopSong(); }
-            if (PowerSystem.Instance.HasLight && SongPlaying) StopSong();
 
             if (retreating)
             {
@@ -157,7 +185,7 @@ namespace Alfredo
                 return;
             }
 
-            float fast = Late(PxChase(huntSpeedPx), 10.00f);   // noches 4 en adelante: 10,00 fijo
+            float fast = Late(PxChase(huntSpeedPx), 10.00f) * (SongPlaying ? songHuntSpeedMultiplier : 1f);   // noches 4 en adelante: 10,00 fijo
             if (senses.CanSeePlayer) huntTimer = huntMemorySeconds;
             if (huntTimer > 0f)
             {
@@ -171,9 +199,7 @@ namespace Alfredo
                 if (HuntPlayer(fast, dt)) return;
             }
             else EndHunt();
-            // Patrullando a oscuras: cada ~10 minutos del juego canta, y mientras suena patrulla más rápido.
-            songTimer -= dt;
-            if (!SongPlaying && songTimer <= 0f) StartSong();
+            // Mientras suena la canción patrulla (y caza) más rápido.
             Patrol(dt, Px(roamSpeedPx) * (SongPlaying ? songSpeedMultiplier : 1f));
         }
 

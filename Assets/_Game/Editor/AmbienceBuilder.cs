@@ -56,7 +56,7 @@ namespace Alfredo.EditorTools
             D("Oficina", "Foto grupal de la banda", "sp_deco_foto_grupal", 565, 205, 2, 0, 0,
                 V(), V(), V(-3), V(-5), V(-8, sprite: 1), V(-12, sprite: 1)),
             D("Oficina", "Aplique del retrato", "sp_deco_aplique", 565, 140, 4),
-            D("Oficina", "Peluche de Alfredo (litera superior)", "sp_freddy_caminar_frente", 262, 700, 2, 0, 0,
+            D("Oficina", "Peluche de Alfredo (litera superior)", "sp_peluche_alfredo", 262, 700, 3, 0, 0,
                 V(), V(flip: true), V(25), V(-20, true, oy: 0.6f), V(90, oy: -0.3f), V(hidden: true)),
             D("Oficina", "Nota amarilla", "sp_deco_nota", 1235, 300, 3, 0, 4),
             D("Oficina", "Nota blanca", "sp_deco_nota", 1238, 350, 3, 1, -3),
@@ -90,8 +90,13 @@ namespace Alfredo.EditorTools
             D("Escenario", "Estrella del telon (derecha)", "sp_deco_estrella", 2120, 250, 3, 0, 0,
                 V(), V(), V(15), V(35, oy: -0.8f), V(70, sprite: 1, oy: -4.5f), V(hidden: true)),
 
+            // ---------- Comedor: peluche de Rufus sentado en la mesa de arriba a la izquierda (lejos de los escondites
+            // de las cabeceras). Solo decorado. ----------
+            D("Comedor", "Peluche de Rufus (mesa)", "sp_peluche_rufus", 749, 546, 3, 0, 0,
+                V(), V(), V(flip: true), V(15), V(-75, oy: -0.4f), V(hidden: true)),
+
             // ---------- Arcade ----------
-            D("Arcade", "Peluche de premio (Bongo)", "sp_deco_peluche_bongo", 560, 395, 4, 0, 0,
+            D("Arcade", "Peluche de premio (Bongo)", "sp_peluche_bongo", 560, 395, 3.5f, 0, 0,
                 V(), V(), V(flip: true), V(flip: true), V(-80, oy: -0.4f), V(-80, oy: -0.4f)),
             D("Arcade", "Tira de tickets", "sp_deco_tickets", 380, 440, 3),
             D("Arcade", "Marcador de puntuaciones", "sp_deco_marcador", 1180, 105, 3),
@@ -111,6 +116,9 @@ namespace Alfredo.EditorTools
 
             // ---------- Cocina / Despensa / Sala clausurada (solo decorados) ----------
             D("Cocina", "Comandas antiguas", "sp_deco_comandas", 1640, 170, 3),
+            // Peluche de Matilda sentado sobre la mesa de acero de la derecha (lejos del horno-escondite y de los vasos). Solo decorado.
+            D("Cocina", "Peluche de Matilda (mesa)", "sp_peluche_matilda", 2050, 790, 3, 0, 0,
+                V(), V(), V(flip: true), V(-15), V(70, oy: -0.4f), V(hidden: true)),
             D("Despensa", "Etiqueta de inventario", "sp_deco_cartel_inventario", 1408, 520, 3),
             // Soportes de los tubos fluorescentes pintados en el fondo (cables al techo y carcasa): sin luces nuevas.
             D("Despensa", "Soporte del tubo fluorescente (izquierda)", "sp_deco_luminaria_tubo", 748, 320, 1),
@@ -147,6 +155,8 @@ namespace Alfredo.EditorTools
                 return t;
             }
             int decos = 0, lights = 0;
+            // Peluches en pixel art (Pixel Engine): se importan nítidos antes de que los decorados los carguen.
+            foreach (var w in new[] { "alfredo", "bongo", "rufus", "matilda" }) PropSprite($"sp_peluche_{w}/sp_peluche_{w}_0");
             foreach (var d in Decos)
             {
                 var z = map.zones.Find(q => q.name == d.zone);
@@ -199,6 +209,76 @@ namespace Alfredo.EditorTools
                 lights++;
             }
             Debug.Log($"[Alfredo] Ambientación: {decos} decorados y {lights} luces decorativas");
+            BuildInteractiveProps(map, Room);
+        }
+
+        // ---------- Objetos con los que se puede interactuar ----------
+        // Vasos de la cocina: SOLO en estos puntos fijos (px desde la esquina de la sala, en el fondo ya escalado),
+        // elegidos sobre las mesadas de abajo, lejos del único escondite de la cocina (el horno) y de las puertas.
+        // 'fall' = hacia dónde cae (el suelo del lado por donde se acerca el jugador), en unidades.
+        static readonly (string name, float x, float y, Vector2 fall)[] GlassSpots =
+        {
+            ("Vaso (mesada de abajo, izquierda)", 740f, 1300f, new Vector2(0.4f, 1.7f)),
+            ("Vaso (mesada de abajo, derecha)", 2090f, 1300f, new Vector2(-0.4f, 1.7f)),
+        };
+
+        static void BuildInteractiveProps(MapData map, System.Func<string, Transform> room)
+        {
+            // Peluche de Alfredo en la litera de la oficina: easter egg de la nariz.
+            var plush = room("Oficina").Find("Peluche de Alfredo (litera superior)");
+            if (plush != null)
+            {
+                var honk = plush.gameObject.AddComponent<PlushHonk>();
+                // Si se agrega el sonido original (Audio/nariz_freddy_original.*), se usa ese; si no, el generado.
+                BuilderUtil.SetRef(honk, "honk", AudioBuilder.Find("nariz_freddy_original") ?? AudioBuilder.Find("nariz_peluche"));
+                BuilderUtil.SetRef(honk, "spriteRenderer", plush.GetComponent<SpriteRenderer>());
+                BuilderUtil.SetValue(honk, "radius", p => p.floatValue = 4.5f);
+            }
+            else Debug.LogWarning("[Alfredo] No se encontró el peluche de la oficina para el easter egg");
+
+            var kitchen = map.zones.Find(q => q.name == "Cocina");
+            var cupSprite = PropSprite("sp_vaso");
+            var shardSprite = PropSprite("sp_vaso_roto");
+            if (kitchen == null || cupSprite == null) return;
+            foreach (var s in GlassSpots)
+            {
+                var go = BuilderUtil.Child(s.name, room("Cocina"));
+                go.transform.position = GameUnits.FromGm(kitchen.x + s.x, kitchen.y + s.y);
+                var cupGo = BuilderUtil.Child("Vaso", go.transform);
+                cupGo.transform.localScale = new Vector3(1.2f, 1.2f, 1f);
+                var cup = BuilderUtil.AddSprite(cupGo, cupSprite);
+                cup.sortingOrder = DecoOrder + 5;
+                var shardGo = BuilderUtil.Child("Vidrios", go.transform);
+                shardGo.transform.localScale = new Vector3(1.2f, 1.2f, 1f);
+                var shards = BuilderUtil.AddSprite(shardGo, shardSprite);
+                shards.sortingOrder = DecoOrder + 4;
+                shards.enabled = false;
+                var glass = go.AddComponent<GlassCup>();
+                BuilderUtil.SetRef(glass, "cup", cup);
+                BuilderUtil.SetRef(glass, "shards", shards);
+                BuilderUtil.SetRef(glass, "shatter", AudioBuilder.Find("vaso_romper"));
+                BuilderUtil.SetValue(glass, "floorOffset", p => p.vector2Value = s.fall);
+                BuilderUtil.SetValue(glass, "radius", p => p.floatValue = 2.8f);
+            }
+        }
+
+        /// <summary>Sprite de Art/Props (pixel art propio): se importa como sprite nítido a 32 px por unidad.</summary>
+        static Sprite PropSprite(string file)
+        {
+            string path = "Assets/_Game/Art/Props/" + file + ".png";
+            AssetDatabase.ImportAsset(path);
+            if (AssetImporter.GetAtPath(path) is TextureImporter imp &&
+                (imp.textureType != TextureImporterType.Sprite || imp.spritePixelsPerUnit != 32f || imp.filterMode != FilterMode.Point))
+            {
+                imp.textureType = TextureImporterType.Sprite;
+                imp.spriteImportMode = SpriteImportMode.Single;
+                imp.spritePixelsPerUnit = 32f;
+                imp.filterMode = FilterMode.Point;
+                imp.mipmapEnabled = false;
+                imp.textureCompression = TextureImporterCompression.Uncompressed;
+                imp.SaveAndReimport();
+            }
+            return AssetDatabase.LoadAssetAtPath<Sprite>(path);
         }
 
         /// <summary>

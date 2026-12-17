@@ -47,6 +47,8 @@ namespace Alfredo
         [Header("Pasos")]
         [Tooltip("Variaciones de la pisada; suenan al ritmo real del paso (más seguidas al correr)")]
         [SerializeField] AudioClip[] steps;
+        [Tooltip("Pisadas al correr (modo caza): misma familia que las de patrulla pero más rápidas y pesadas. Vacío = usa 'steps'")]
+        [SerializeField] AudioClip[] runSteps;
         [SerializeField] float stepPitch = 1f;
         [SerializeField] float stepStride = 2.2f;          // unidades recorridas por pisada
         [SerializeField] float stepHearRange = 110f;       // por el recorrido real (misma sala y la vecina)
@@ -95,6 +97,7 @@ namespace Alfredo
         }
 
         bool footfallPending;
+        bool lastSetRunning;
 
         void Update()
         {
@@ -152,12 +155,15 @@ namespace Alfredo
             float d = PathDistance(player.Position, p);
             float k = SoundFalloff.Volume(d, stepHearRange, 0f);   // progresivo: suave lejos, fuerte cerca
             if (k <= 0f) return;
-            int i = Random.Range(0, steps.Length);
-            if (steps.Length > 1 && i == lastStep) i = (i + 1) % steps.Length;
+            bool running = brain.IsChasing && runSteps != null && runSteps.Length > 0;
+            var set = running ? runSteps : steps;
+            if (running != lastSetRunning) { lastStep = -1; lastSetRunning = running; }
+            int i = Random.Range(0, set.Length);
+            if (set.Length > 1 && i == lastStep) i = (i + 1) % set.Length;
             lastStep = i;
             stepSource.pitch = stepPitch * Random.Range(0.94f, 1.06f) * (brain.IsChasing ? 1.06f : 1f);
             stepSource.panStereo = SoundFalloff.Pan(p, player.Position);
-            stepSource.PlayOneShot(steps[i], k * stepVolume * (brain.IsChasing ? 1.15f : 1f) * SaveSystem.SfxVolume);
+            stepSource.PlayOneShot(set[i], k * stepVolume * (brain.IsChasing ? 1.15f : 1f) * SaveSystem.SfxVolume);
             SoundFalloff.Log($"Pasos {brain.DisplayName}: dist {d:0} vol {k:0.00}");
         }
 

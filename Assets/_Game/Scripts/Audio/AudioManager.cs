@@ -16,7 +16,9 @@ namespace Alfredo
         // Tensión (noche de terror): golpe al despertar el primero y bucle de persecución
         Awaken, ChaseLoop,
         // Monitor: clic del selector y chasquido del tubo al cambiar de cámara
-        CameraSwitch
+        CameraSwitch,
+        // Monitor: apagado propio al cerrar y caída de señal cuando el corte de luz lo cierra; panel: manos trabajando
+        CameraClose, CameraNoSignal, PanelWork
     }
 
     [Serializable]
@@ -236,6 +238,14 @@ namespace Alfredo
             instance.musicSource.volume = 0f;
             foreach (var s in instance.loops.Values) s.Stop();
             // Fuentes propias de los animatrónicos (pasos, risa, canción) y del jugador.
+            foreach (var a in FindObjectsByType<AudioSource>(FindObjectsSortMode.None))
+                if (a.isPlaying && a.transform.root != instance.transform.root) a.Stop();
+        }
+
+        /// <summary>Para solo las fuentes propias de animatrónicos y jugador (risa, canción, pasos); no toca música ni sfx.</summary>
+        public static void StopCreatureSources()
+        {
+            if (instance == null) return;
             foreach (var a in FindObjectsByType<AudioSource>(FindObjectsSortMode.None))
                 if (a.isPlaying && a.transform.root != instance.transform.root) a.Stop();
         }

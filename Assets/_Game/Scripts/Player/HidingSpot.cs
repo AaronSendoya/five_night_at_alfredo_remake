@@ -39,6 +39,7 @@ namespace Alfredo
         public Vector2 ExitPoint => (Vector2)transform.position + exitOffset;
 
         public override bool RequiresHold => !Occupied && enterHoldSeconds > 0f;
+        public override int Priority => 100;   // esconderse siempre gana a cualquier otro objeto cercano
         public override InteractIcon Icon => Occupied ? InteractIcon.Exit : isVent ? InteractIcon.Vent : InteractIcon.Hide;
         public override float HoldSeconds => enterHoldSeconds;
 

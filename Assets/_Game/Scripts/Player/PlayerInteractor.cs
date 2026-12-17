@@ -17,6 +17,21 @@ namespace Alfredo
 
         void Awake() => player = GetComponent<PlayerController>();
 
+        bool panelSound;
+
+        /// <summary>Manos trabajando dentro del panel mientras se mantiene Usar sobre él.</summary>
+        void SetPanelSound(bool on)
+        {
+            if (on == panelSound) return;
+            panelSound = on;
+            if (on) AudioManager.PlayLoop(Sfx.PanelWork);
+            else AudioManager.StopLoop(Sfx.PanelWork);
+        }
+
+        void LateUpdate() => SetPanelSound(holdTarget is FusePanel && holdTime > 0f && GameManager.Instance != null && GameManager.Instance.IsPlaying);
+
+        void OnDisable() => SetPanelSound(false);
+
         void Update()
         {
             var gm = GameManager.Instance;
@@ -62,7 +77,9 @@ namespace Alfredo
                 if (it == null || !it.isActiveAndEnabled || !it.IsTargetable(player)) continue;
                 // Objetos del suelo se miden desde los pies; muebles altos, desde el centro del cuerpo.
                 float d = Mathf.Min(Vector2.Distance(p, it.InteractPoint), Vector2.Distance(player.Position, it.InteractPoint));
-                if (d <= it.Radius && d < bestDist) { bestDist = d; best = it; }
+                if (d > it.Radius) continue;
+                bool better = best == null || it.Priority > best.Priority || (it.Priority == best.Priority && d < bestDist);
+                if (better) { bestDist = d; best = it; }
             }
             return best;
         }

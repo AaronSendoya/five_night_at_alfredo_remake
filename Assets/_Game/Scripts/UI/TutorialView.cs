@@ -21,6 +21,9 @@ namespace Alfredo
         [SerializeField] Image actionIcon;
         [SerializeField] Image actionRing;
         [SerializeField] TutorialPress press;
+        [SerializeField] Image[] stepLeds;
+        [SerializeField] Sprite ledOff, ledOn, ledDone;
+        [SerializeField] GameObject backButton;
 
         [Header("Arte")]
         [SerializeField] Sprite white;
@@ -32,20 +35,18 @@ namespace Alfredo
 
         public static readonly string[] Titles =
         {
-            "TU TURNO DE NOCHE", "LA LUZ Y LOS FUSIBLES", "PUERTAS DE LA OFICINA", "LA LINTERNA",
-            "ESCONDITES", "VENTILACIONES", "CÁMARAS Y PISTAS", "LOS ANIMATRÓNICOS"
+            "SEIS HORAS", "LA LUZ", "LA OFICINA", "LA LINTERNA", "ESCÓNDETE", "ELLOS"
         };
 
+        // Corto y en la voz de quien ya hizo este turno: solo lo que te mantiene vivo.
         public static readonly string[] Steps =
         {
-            "Eres el guardia nocturno de Alfredo's Pizza.\n\nSobrevive de las <b>12:00</b> a las <b>6:00 AM</b>: que no te atrapen y que no se apague la luz.",
-            "Cada cierto tiempo se quema un <b>fusible</b>: con uno menos la luz falla, con dos o más hay apagón.\n\nRecoge fusibles del suelo (brillan) y <b>mantén USAR</b> en el panel de Mantenimiento.\nLa máquina del Arcade también regala uno.",
-            "Junto a cada puerta de la oficina hay una <b>palanca</b>: tócala para bajar o subir la cortina.\n\nCerrada, nadie entra por ahí... pero gasta más luz y quema fusibles antes.",
-            "Toca el botón de la <b>linterna</b> para encenderla. En los apagones sale <b>Rufus</b>: si lo alumbras, huye.\n\nLa batería se gasta: <b>mantén la manivela</b> para recargarla.",
-            "Casilleros, mesas y la piscina de pelotas: toca <b>ESCONDERSE</b> y nadie te verá.\n\nPero el <b>aire</b> se acaba: sal a tiempo.",
-            "<b>Mantén</b> el botón junto a una <b>rejilla</b> para entrar.\n\nEn el mapa, toca una sala con rejilla y saldrás allí. Dentro no te ven, pero el aire dura poco.",
-            "En el monitor de la oficina toca una sala del mapa para ver su <b>cámara</b> (sin luz no funciona).\n\nCerca de una puerta, si el borde de la pantalla <b>late en rojo</b> y oyes pasos apagados, hay alguien al otro lado.",
-            "Cada uno tiene su truco. Al cruzar una puerta tienes un instante de margen.\n\nSi corres más de 2 segundos, haces ruido y te oyen. ¡Buena suerte!"
+            "Aguanta de las <b>12:00</b> a las <b>6:00 AM</b>.\n\nDe noche ellos pasean por la pizzería. No dejes que te alcancen... y no corras sin motivo: <b>el ruido los atrae</b>.",
+            "Los <b>fusibles</b> se queman. Sin luz, la pizzería es de ellos.\n\nRecoge los repuestos que brillan y llévalos al <b>panel de Mantenimiento</b>.",
+            "Las <b>cortinas</b> cierran el paso, pero gastan luz. Las <b>cámaras</b> también.\n\nSi el borde de la pantalla <b>late en rojo</b>, hay alguien del otro lado de la puerta.",
+            "En los apagones sale <b>Rufus</b>. No soporta la luz: <b>alúmbralo</b> y se irá.\n\nCuando la batería muera, gira la manivela.",
+            "Casilleros, mesas, rejillas: ahí dentro <b>no te ven</b>.\n\nPero el <b>aire</b> se acaba: si te falta, sales a la fuerza.",
+            "Cuatro. Cada uno con su manera de cazar.\n\nAprende a oírlos antes de verlos. Buena suerte."
         };
 
         int step;
@@ -95,6 +96,10 @@ namespace Alfredo
             titleText.text = Titles[step];
             bodyText.text = Steps[step];
             stepText.text = $"{step + 1} / {Steps.Length}";
+            if (stepLeds != null)
+                for (int i = 0; i < stepLeds.Length; i++)
+                    if (stepLeds[i] != null) stepLeds[i].sprite = i < step ? ledDone : i == step ? ledOn : ledOff;
+            if (backButton != null) backButton.SetActive(step > 0);   // en la primera página no hay a dónde volver
             if (nextLabel != null) nextLabel.text = step == Steps.Length - 1 ? "¡A jugar!" : "Siguiente";
             ClearDemo();
             demo = CreateDemo(step);
@@ -111,7 +116,8 @@ namespace Alfredo
         Demo CreateDemo(int i) => i switch
         {
             0 => new GoalDemo(), 1 => new FuseDemo(), 2 => new DoorDemo(), 3 => new FlashlightDemo(),
-            4 => new HideDemo(), 5 => new VentDemo(), 6 => new CameraDemo(), 7 => new CastDemo(), _ => null
+            4 => new HideDemo(), 5 => new CastDemo(), _ => null
+            // VentDemo y CameraDemo quedan sin usar: las rejillas y las cámaras se nombran en los pasos 3 y 5.
         };
 
         void Update()
@@ -688,7 +694,7 @@ namespace Alfredo
             }
         }
 
-        /// <summary>Paso 8: los cuatro animatrónicos con su truco.</summary>
+        /// <summary>Paso 6: los cuatro animatrónicos y cómo reconocerlos.</summary>
         class CastDemo : Demo
         {
             Image[] faces = new Image[4];
@@ -698,10 +704,10 @@ namespace Alfredo
                 string[] names = { "ALFREDO", "MATILDA", "BONGO", "RUFUS" };
                 string[] tips =
                 {
-                    "Cuando ríe, embiste. Desde la noche 2 te busca donde estés: escóndete.",
-                    "Va al panel a quemar fusibles. Vigila la luz.",
-                    "Tiene el mejor oído: si corres, te oye desde 2 salas de distancia.",
-                    "Sale en los apagones y es el más rápido. Alúmbralo.",
+                    "Si oyes su risa, ya viene por ti. Escóndete.",
+                    "Le gusta el panel de fusibles. Si está en Mantenimiento, espera.",
+                    "Su guitarra suena más fuerte cuanto más cerca está.",
+                    "Sale en los apagones. Si suena su canción, corre más.",
                 };
                 for (int i = 0; i < 4; i++)
                 {

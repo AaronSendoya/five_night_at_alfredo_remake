@@ -17,6 +17,9 @@ namespace Alfredo
         [SerializeField] float sabotageCooldownSeconds = 60f;
         [SerializeField] float workSeconds = 2f;
         [SerializeField] float missionSpeedPx = 3.5f;
+        [Tooltip("Metal arrancado y cables al sabotear el panel (se oye según la distancia real por el mapa)")]
+        [SerializeField] AudioClip sabotageClip;
+        [SerializeField] float sabotageHearRange = 120f;
 
         Mode mode;
         float sabotageTimer;
@@ -26,8 +29,9 @@ namespace Alfredo
         {
             mode = Mode.Normal;
             sabotageTimer = firstSabotageSeconds;
-            // Antes saboteaba cada 15 s y los fusibles no duraban: ahora de 70 s (IA baja) a 40 s (IA 20).
-            sabotageCooldownSeconds = Mathf.Lerp(70f, 40f, Mathf.Clamp01(night.AiLevel(id) / 20f));
+            // Según la IA: 80 s - 2 s por nivel, entre 40 y 80 s.
+            // IA 5 (noche 1) = 70 s · IA 10 (noche 2) = 60 s · IA 15 (noche 3) = 50 s · IA 20 (noches 4 a 6) = 40 s.
+            sabotageCooldownSeconds = Mathf.Clamp(80f - 2f * night.AiLevel(id), 40f, 80f);
         }
 
         protected override void OnResetToHome()
@@ -54,6 +58,7 @@ namespace Alfredo
                         workTimer = workSeconds;
                         motor.Stop();
                         motor.Face(Facing.Up);
+                        PlaySabotageSound();
                         break;
                     }
                     if (!NavigateTo(panel.WorkSpot, Px(missionSpeedPx), dt, 1f))
@@ -72,6 +77,14 @@ namespace Alfredo
                     sabotageTimer = sabotageCooldownSeconds;
                     break;
             }
+        }
+
+        void PlaySabotageSound()
+        {
+            if (sabotageClip == null || player == null) return;
+            float d = AnimatronicVoice.PathDistance(player.Position, motor.Position);
+            float k = SoundFalloff.Volume(d, sabotageHearRange, 0f);
+            if (k > 0f) AudioManager.PlayClip(sabotageClip, k);
         }
 
         bool StartMission()

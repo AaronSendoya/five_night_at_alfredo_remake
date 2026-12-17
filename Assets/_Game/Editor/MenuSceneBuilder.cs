@@ -17,6 +17,43 @@ namespace Alfredo.EditorTools
         // Texto largo: usa el tamaño indicado y solo se achica si no entra en su caja (pantallas más bajas).
         static Text Fit(Text t, int max) { t.resizeTextForBestFit = true; t.resizeTextMinSize = 24; t.resizeTextMaxSize = max; return t; }
 
+        /// <summary>
+        /// Texto largo dentro de una lista desplazable (arrastrar con el dedo o la rueda), con una barra fina a la
+        /// derecha. El texto nunca se achica ni se sale de su caja: si no entra, se desplaza.
+        /// </summary>
+        static Text ScrollText(string name, Transform parent, string body, int size, Vector2 pos, Vector2 viewSize, TextAnchor align)
+        {
+            var root = UiFactory.Rect(name, parent, C, C, pos, viewSize);
+            UiFactory.AddImage(root, new Color(0f, 0f, 0f, 0f), true);           // área de arrastre
+            var viewport = UiFactory.Rect("Vista", root, Vector2.zero, Vector2.one, new Vector2(-14f, 0f), new Vector2(-40f, 0f));
+            viewport.gameObject.AddComponent<RectMask2D>();
+            var content = UiFactory.AddText("Texto", viewport, body, size, new Vector2(0.5f, 1f), Vector2.zero, new Vector2(viewSize.x - 60f, 10f), align, UiSkin.Bone);
+            var crt = content.rectTransform;
+            crt.anchorMin = new Vector2(0f, 1f); crt.anchorMax = new Vector2(1f, 1f); crt.pivot = new Vector2(0.5f, 1f);
+            crt.anchoredPosition = Vector2.zero; crt.sizeDelta = new Vector2(-20f, 0f);
+            content.supportRichText = true;
+            content.lineSpacing = 1.1f;
+            content.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+
+            var barRt = UiFactory.Rect("Barra", root, new Vector2(1f, 0f), new Vector2(1f, 1f), new Vector2(-8f, 0f), new Vector2(10f, -20f));
+            UiFactory.AddImage(barRt, new Color(1f, 1f, 1f, 0.08f), true);
+            var slide = UiFactory.Rect("Recorrido", barRt, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+            var handle = UiFactory.Rect("Asa", slide, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+            var handleImg = UiFactory.AddImage(handle, new Color(UiSkin.Amber.r, UiSkin.Amber.g, UiSkin.Amber.b, 0.75f), true);
+            var bar = barRt.gameObject.AddComponent<Scrollbar>();
+            bar.handleRect = handle; bar.targetGraphic = handleImg; bar.direction = Scrollbar.Direction.BottomToTop;
+
+            var sr = root.gameObject.AddComponent<ScrollRect>();
+            sr.content = crt; sr.viewport = viewport;
+            sr.horizontal = false; sr.vertical = true;
+            sr.movementType = ScrollRect.MovementType.Elastic;
+            sr.scrollSensitivity = 40f;
+            sr.verticalScrollbar = bar;
+            sr.verticalScrollbarVisibility = ScrollRect.ScrollbarVisibility.AutoHide;
+            sr.verticalNormalizedPosition = 1f;
+            return content;
+        }
+
         /// <summary>Panel a pantalla completa: velo oscuro y una consola de acero detrás del contenido.</summary>
         static Image MenuPanel(string name, Transform canvas, Vector2 consoleSize, Vector2 consolePos)
         {
@@ -26,18 +63,22 @@ namespace Alfredo.EditorTools
         }
 
         const string HistoryText =
-            "En los años 80, Alfredo's Pizza era la pizzería de los cumpleaños del barrio. Su gran atracción eran cuatro " +
-            "animatrónicos que cantaban sobre el escenario: Alfredo el oso, Matilda la gallina, Bongo el conejo de la guitarra " +
-            "y Rufus, el zorro pirata.\n\n" +
-            "Después de una serie de «incidentes» que nunca se aclararon, el local cerró sus salas al público. Aun así, los dueños " +
-            "pagan a un guardia nocturno: el edificio es viejo, los fusibles se queman y los animatrónicos no se pueden apagar, " +
-            "o sus motores se traban.\n\n" +
-            "De noche, su programación los hace pasear. Si ven a alguien sin traje, creen que es un endoesqueleto suelto " +
-            "y tratan de «ayudarlo» a ponerse uno... con toda su fuerza de robot.\n\n" +
-            "Lo que casi nadie recuerda es que al principio eran cinco. Fausto, el conejo dorado, fue el primero en subir al " +
-            "escenario y el primero en bajar de él: tras el primer «incidente» lo encerraron en una sala detrás del cuarto secreto " +
-            "y clavaron tablas en la puerta. Las fotos de la inauguración todavía lo muestran sonriendo junto a los demás.\n\n" +
-            "Tú solo tienes que sobrevivir hasta las 6:00 AM, noche tras noche. ¿Qué tan difícil puede ser?";
+            "Durante años, Alfredo's Pizza fue el lugar donde todo el barrio celebraba sus cumpleaños. Sobre el escenario, " +
+            "cinco animatrónicos cantaban para los niños: Alfredo, Matilda, Bongo, Rufus y Fausto, el conejo dorado que recibía " +
+            "a cada invitado en la puerta.\n\n" +
+            "Una tarde, en plena fiesta, un niño desapareció. Nadie lo vio salir. La búsqueda no encontró nada y el caso se " +
+            "cerró sin respuestas, pero la pizzería nunca volvió a ser la misma. Los dueños retiraron a Fausto sin dar " +
+            "explicaciones, lo borraron de los afiches y de las fotos, y tapiaron una de las salas del fondo.\n\n" +
+            "Después llegaron los rumores: empleados que renunciaban sin avisar, animatrónicos que amanecían en lugares " +
+            "distintos, golpes detrás del escenario con el local vacío. Las salas se cerraron al público una tras otra, y solo " +
+            "quedó la necesidad de un guardia nocturno: el edificio es viejo, la electricidad falla y los animatrónicos no " +
+            "pueden apagarse sin dañar sus motores.\n\n" +
+            "De noche, su programación los hace recorrer la pizzería. Si encuentran a alguien sin traje, lo confunden con un " +
+            "endoesqueleto fuera de lugar e intentan «ayudarlo» a ponerse uno.\n\n" +
+            "El último guardia dejó mensajes grabados en el teléfono de la oficina. Hablaba de fusibles, de cámaras... y de " +
+            "golpes que venían de una puerta que nadie había abierto en años.\n\n" +
+            "Ahora el turno es tuyo. Conoces este lugar: aquí celebraste tus cumpleaños de niño. Las puertas se cierran con " +
+            "llave hasta las 6:00 AM, y lo que pasó en Alfredo's Pizza sigue entre estas paredes. ¿Qué tan difícil puede ser?";
 
         public static void Build()
         {
@@ -119,16 +160,15 @@ namespace Alfredo.EditorTools
             // Créditos
             var credits = MenuPanel("Creditos", canvas, new Vector2(1820f, 960f), new Vector2(0f, -10f));
             UiSkin.Title(UiFactory.AddText("Titulo", credits.transform, "CRÉDITOS", 80, C, new Vector2(0f, 330f), new Vector2(1200f, 110f), TextAnchor.MiddleCenter, null, FontStyle.Bold));
-            var creditsText = UiFactory.AddText("Texto", credits.transform,
-                "Cinco Noches con Alfredo\nJuego fan-made (hecho por un fan) para Android\n\nDesarrollo: René Aarón Sendoya Baqueros\nUniversidad Privada del Valle (UNIVALLE)\n\nTodo el juego es una inspiración de Five Nights at Freddy's, creado por Scott Cawthon.\nProyecto académico sin fines de lucro, no oficial ni afiliado a Scott Cawthon.\n\nMúsica del menú: «Ambient Horror Track 01» de Cleyton Kauffman (OpenGameArt.org, CC0).\nVoces de los animatrónicos: síntesis con Piper, voz «Ryan» (CC BY-NC-SA 4.0), procesada.\nGritos de los jumpscares: «Ignited» (The Joy of Creation, de Nikson), versiones subidas a Voicemod.\nTipografía: «Handjet» (The Handjet Project Authors, SIL Open Font License 1.1).",
-                38, C, new Vector2(0f, -10f), new Vector2(1700f, 600f));
-            Fit(creditsText, 38);
+            ScrollText("Texto", credits.transform,
+                "Cinco Noches con Alfredo\nJuego fan-made (hecho por un fan) para Android\n\nCreador y desarrollador principal: René Aarón Sendoya Baqueros\nDesarrollador: Roberto Rodriguez Giorgeti\nActor de la voz del teléfono: Bruno Marcó Vaca\nTesteador principal: Sebastián Menchaca Quispe\n\nInspirado en Five Nights at Freddy's, creado por Scott Cawthon. Juego sin fines de lucro, no oficial ni afiliado a Scott Cawthon.\n\nMúsica del menú: «Ambient Horror Track 01» de Cleyton Kauffman (OpenGameArt.org, CC0).\nVoces de los animatrónicos: síntesis con Piper, voz «Ryan» (CC BY-NC-SA 4.0), procesada.\nGritos de los jumpscares: «Ignited» (The Joy of Creation, de Nikson), versiones subidas a Voicemod.\nTipografía: «Handjet» (The Handjet Project Authors, SIL Open Font License 1.1).",
+                36, new Vector2(0f, -15f), new Vector2(1700f, 520f), TextAnchor.UpperCenter);
             Styled(UiFactory.AddButton("Volver", credits.transform, "Volver", C, new Vector2(0f, -360f), new Vector2(400f, 90f), menu.ShowMain));
 
             // Historia (lore basado en el juego original: la pizzería, los endoesqueletos y el cuarto secreto)
             var history = MenuPanel("Historia", canvas, new Vector2(1820f, 1030f), new Vector2(0f, -10f));
             UiSkin.Title(UiFactory.AddText("Titulo", history.transform, "ALFREDO'S PIZZA", 80, C, new Vector2(0f, 370f), new Vector2(1200f, 110f), TextAnchor.MiddleCenter, new Color(0.96f, 0.85f, 0.65f), FontStyle.Bold), new Color(0.96f, 0.85f, 0.65f));
-            Fit(UiFactory.AddText("Texto", history.transform, HistoryText, 36, C, new Vector2(0f, 0f), new Vector2(1680f, 640f), TextAnchor.MiddleCenter), 36);
+            ScrollText("Texto", history.transform, HistoryText, 34, new Vector2(0f, -20f), new Vector2(1700f, 600f), TextAnchor.UpperCenter);
             Styled(UiFactory.AddButton("Volver", history.transform, "Volver", C, new Vector2(0f, -400f), new Vector2(400f, 90f), menu.ShowMain));
 
             BuilderUtil.SetRef(menu, "mainPanel", main.gameObject);

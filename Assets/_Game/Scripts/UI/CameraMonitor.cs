@@ -116,7 +116,10 @@ namespace Alfredo
             return Random.Range(r.x, r.y);
         }
 
-        public void Close()
+        public void Close() => Close(false);
+
+        /// <summary>'lostSignal': el corte de luz apagó las cámaras (suena la caída de señal en vez del apagado normal).</summary>
+        void Close(bool lostSignal)
         {
             if (!IsOpen) return;
             viewer.Unlock(this);
@@ -124,7 +127,8 @@ namespace Alfredo
             monitorPanel.SetActive(false);
             AnyOpen = false;
             SetHud(true);
-            AudioManager.PlaySfx(Sfx.CameraOpen);   // el mismo sonido al cerrar que al abrir
+            // Salir: el mismo sonido original de abrir. Solo si se corta la luz suena la caída de señal.
+            AudioManager.PlaySfx(lostSignal ? Sfx.CameraNoSignal : Sfx.CameraOpen);
             zoneCamera.Jitter = Vector2.zero;
             zoneCamera.ClearOverride();
             AudioManager.StopLoop(Sfx.CameraStatic);
@@ -169,11 +173,15 @@ namespace Alfredo
             switchBurst = fromSwitch;
         }
 
+        float stampRefresh;
+
         void Update()
         {
             if (!IsOpen) return;
             var gm = GameManager.Instance;
-            if (!PowerSystem.Instance.CamerasPowered || gm.State != GameState.Playing) { Close(); return; }
+            if (gm == null || PowerSystem.Instance == null) return;
+            if (!PowerSystem.Instance.CamerasPowered) { Close(true); return; }
+            if (gm.State != GameState.Playing) { Close(); return; }
             float dt = Time.unscaledDeltaTime;
             bool nv = PowerSystem.Instance.NightVision;
             if (nv != lastNightVision)
@@ -229,7 +237,13 @@ namespace Alfredo
 
             recTimer += dt;
             recText.enabled = Mathf.Repeat(recTimer, 1f) < 0.6f;
-            if (stamp != null && clock != null) stamp.text = clock.DisplayTime + "   NOCHE " + (gm.Night != null ? gm.Night.night : 1);
+            stampRefresh -= dt;
+            if (stamp != null && clock != null && stampRefresh <= 0f)
+            {
+                stampRefresh = 0.25f;   // la hora cambia cada pocos segundos: no hace falta un texto nuevo en cada fotograma
+                string t = clock.DisplayTime + "   NOCHE " + (gm.Night != null ? gm.Night.night : 1);
+                if (t != stamp.text) stamp.text = t;
+            }
         }
 
         /// <summary>Capas del monitor antiguo: tinte, líneas de barrido, viñeta, franja de distorsión y hora.</summary>

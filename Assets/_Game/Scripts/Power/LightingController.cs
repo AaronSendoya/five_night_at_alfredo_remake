@@ -57,12 +57,17 @@ namespace Alfredo
             Room("Cocina",          0.16f, 0.05f, 0.06f,  0.95f, new Color(0.90f, 0.97f, 1.00f)),
             Room("Despensa",        0.14f, 0.045f, 0.06f, 0.95f, new Color(0.88f, 0.95f, 0.95f)),
             Room("Comedor",         0.15f, 0.05f, 0.06f,  0.95f, new Color(1.00f, 0.92f, 0.88f)),
-            Room("Escenario",       0.16f, 0.05f, 0.06f,  0.95f, new Color(0.95f, 0.90f, 1.00f)),
+            Room("Escenario",       0.51f, 0.15f, 0.19f,  0.95f, new Color(0.95f, 0.90f, 1.00f)),
             Room("Arcade",          0.17f, 0.045f, 0.06f, 0.95f, new Color(0.95f, 0.90f, 1.00f)),
+            // Escenario, Almacén, Mantenimiento y Cuarto secreto: sus fondos son mucho más oscuros que los del resto
+            // (en luz lineal reflejan de 3 a 5 veces menos que el Comedor), así que llevan más luz ambiental para que
+            // en pantalla se vean parecidas a las demás salas, con y sin corriente. Calculado con el brillo medio de cada fondo.
+            Room("Almacen",         0.36f, 0.11f, 0.134f, 0.80f, new Color(0.90f, 0.95f, 1.00f)),
+            Room("Mantenimiento",   0.49f, 0.15f, 0.185f, 0.80f, new Color(1.00f, 0.90f, 0.85f)),
+            Room("Cuarto secreto",  0.56f, 0.17f, 0.21f,  0.75f, new Color(0.80f, 0.85f, 1.00f)),
+            // Entrada: fondo de brillo medio (0,037 en luz lineal); mismo brillo en pantalla que el resto.
+            Room("Entrada",         0.22f, 0.07f, 0.08f,  0.90f, new Color(0.95f, 0.92f, 1.00f)),
             // Prácticamente nula: solo se ve lo que alumbra una fuente o la linterna.
-            Room("Almacen",         0.09f, 0.02f, 0.045f,  0.80f, new Color(0.90f, 0.95f, 1.00f)),
-            Room("Mantenimiento",   0.05f, 0.02f, 0.04f,  0.80f, new Color(1.00f, 0.90f, 0.85f)),
-            Room("Cuarto secreto",  0.08f, 0.02f, 0.045f,  0.75f, new Color(0.80f, 0.85f, 1.00f)),
             Room("Sala clausurada", 0.04f, 0.015f, 0.035f, 0.75f, new Color(0.85f, 0.80f, 1.00f)),
         };
 

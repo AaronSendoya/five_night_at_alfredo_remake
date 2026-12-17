@@ -21,6 +21,8 @@ namespace Alfredo
         [SerializeField] Sprite frameSprite;
         [SerializeField] Sprite plateSprite;
         [SerializeField] Sprite ledSprite;
+        [Tooltip("Ficha pixel art con la cabeza de Fausto que avanza por el ducto (si falta, se usa el piloto rojo)")]
+        [SerializeField] Sprite faustoSprite;
 
         [Tooltip("Distancia a la rejilla para el aviso fuerte (te espera en la salida)")]
         [SerializeField] float grilleDangerRange = 9f;
@@ -103,15 +105,17 @@ namespace Alfredo
             var go = new GameObject("Fausto en los ductos", typeof(RectTransform));
             go.transform.SetParent(parent, false);
             faustoMark = (RectTransform)go.transform;
-            faustoMark.sizeDelta = new Vector2(56f, 56f);
-            var dot = new GameObject("Piloto", typeof(RectTransform), typeof(Image));
+            float iconSize = faustoSprite != null ? 92f : 56f;
+            faustoMark.sizeDelta = new Vector2(iconSize, iconSize);
+            var dot = new GameObject(faustoSprite != null ? "Ficha de Fausto" : "Piloto", typeof(RectTransform), typeof(Image));
             dot.transform.SetParent(faustoMark, false);
-            ((RectTransform)dot.transform).sizeDelta = new Vector2(56f, 56f);
+            ((RectTransform)dot.transform).sizeDelta = new Vector2(iconSize, iconSize);
             faustoDot = dot.GetComponent<Image>();
-            faustoDot.sprite = ledSprite;
+            faustoDot.sprite = faustoSprite != null ? faustoSprite : ledSprite;
+            faustoDot.preserveAspect = true;
             faustoDot.raycastTarget = false;
             faustoDot.color = Color.white;
-            faustoPlate = MakePlate("Placa", faustoMark, new Vector2(0f, 52f), new Vector2(150f, 36f), "FAUSTO", out faustoLabel);
+            faustoPlate = MakePlate("Placa", faustoMark, new Vector2(0f, iconSize * 0.5f + 26f), new Vector2(150f, 36f), "FAUSTO", out faustoLabel);
 
             // Cartel fijo arriba del mapa.
             bannerPlate = MakePlate("Cartel Fausto", parent, new Vector2(0f, -34f), new Vector2(420f, 44f), "FAUSTO EN LOS DUCTOS", out bannerLabel);
@@ -193,8 +197,19 @@ namespace Alfredo
             Vector3 p = Vector3.Lerp(pa, pb, t);
             faustoMark.SetAsLastSibling();
             faustoMark.position = p;
-            faustoMark.localScale = Vector3.one * (0.92f + 0.18f * beat);
-            faustoDot.color = Color.Lerp(new Color(1f, 0.55f, 0.5f, 1f), Color.white, beat);
+            faustoMark.localScale = Vector3.one * (0.95f + 0.1f * beat);
+            if (faustoSprite != null)
+            {
+                // Se arrastra: la cabeza se mece y da tirones; quieto en la rejilla, asoma y se agazapa.
+                float sway = moving ? Mathf.Sin(pulse * 9f) * 9f : Mathf.Sin(pulse * 2.2f) * 4f;
+                float bob = moving ? Mathf.Abs(Mathf.Sin(pulse * 9f)) * 6f : Mathf.Sin(pulse * 2.2f) * 3f;
+                var drt = faustoDot.rectTransform;
+                drt.localRotation = Quaternion.Euler(0f, 0f, sway);
+                drt.anchoredPosition = new Vector2(0f, bob);
+                drt.localScale = new Vector3(pb.x < pa.x ? -1f : 1f, 1f, 1f);
+                faustoDot.color = Color.Lerp(new Color(1f, 0.78f, 0.72f, 1f), Color.white, beat);
+            }
+            else faustoDot.color = Color.Lerp(new Color(1f, 0.55f, 0.5f, 1f), Color.white, beat);
 
             // Línea de puntos: los ya recorridos, brillantes; los que faltan, apagados.
             for (int i = 0; i < ductDots.Length; i++)

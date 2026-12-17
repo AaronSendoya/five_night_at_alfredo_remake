@@ -1,0 +1,36 @@
+1
+00:00:00,969 --> 00:00:03,930
+¿Hola? ¿Hola? Eh, hola otra vez.
+
+2
+00:00:04,260 --> 00:00:09,450
+Si estás escuchando esto, sobreviviste a tu primera noche. ¡Felicidades! Jeje.
+
+3
+00:00:09,780 --> 00:00:15,370
+Bueno, hoy van a estar un poco más activos. No te preocupes, es normal... creo.
+
+4
+00:00:15,460 --> 00:00:20,450
+Las cámaras ayudan, pero gastan luz. Échales un vistazo rápido y ciérralas.
+
+5
+00:00:20,500 --> 00:00:24,330
+Si escuchas a Alfredo reírse, no lo pienses: escóndete.
+
+6
+00:00:24,500 --> 00:00:28,610
+Y si la guitarra de Bongo suena muy fuerte, es que ya lo tienes cerca.
+
+7
+00:00:28,660 --> 00:00:33,810
+Ah, y Matilda. A Matilda le gusta el panel de fusibles, no me preguntes por qué.
+
+8
+00:00:33,860 --> 00:00:37,810
+Si la ves en Mantenimiento, no vayas. Espera a que se aleje.
+
+9
+00:00:38,460 --> 00:00:42,330
+Bueno, eso es todo por hoy. Te llamo mañana. Buenas noches.
+

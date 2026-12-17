@@ -1,0 +1,471 @@
+{
+ "_comment": "Sound effects (eleven_text_to_sound_v3). 'replaces' = original file whose loudness is matched (original stays untouched). Output goes to Assets/_Game/Audio/v2/<stem>.wav; the builders prefer v2/ when it exists. 'target_lufs' is used for new sounds with no original. 'slice' cuts the clip into N one-shots <stem>_1..N.",
+ "model": "eleven_text_to_sound_v3",
+ "items": [
+  {
+   "group": "camera",
+   "stem": "snd_open_camera",
+   "replaces": "snd_open_camera.mp3",
+   "duration": 1.2,
+   "influence": 0.6,
+   "prompt": "Handheld CRT security monitor powering on, heavy plastic click, rising high-voltage tube whine and soft static fading in, close-mic"
+  },
+  {
+   "group": "camera",
+   "stem": "monitor_cerrar",
+   "new_sfx": "CameraClose",
+   "target_lufs": -20,
+   "duration": 1.0,
+   "influence": 0.6,
+   "prompt": "Old CRT monitor switching off, sharp electrical pop and descending tube whine collapsing into silence, close-mic"
+  },
+  {
+   "group": "camera",
+   "stem": "snd_camera",
+   "replaces": "snd_camera.wav",
+   "duration": 6.0,
+   "loop": true,
+   "influence": 0.5,
+   "prompt": "Low CRT monitor hum with soft analog video static and faint electrical buzz, steady and even, close-mic"
+  },
+  {
+   "group": "camera",
+   "stem": "snd_camera_on",
+   "replaces": "snd_camera_on.wav",
+   "duration": 1.5,
+   "influence": 0.6,
+   "prompt": "Analog video signal tearing, harsh crackling static burst with warbling distorted electrical interference",
+   "target_lufs": -30,
+   "_note": "original peaks at -28 dBFS (mostly silence); matched by ear-level target instead of LUFS"
+  },
+  {
+   "group": "camera",
+   "stem": "cam_cambio",
+   "replaces": "cam_cambio.wav",
+   "duration": 0.7,
+   "influence": 0.7,
+   "prompt": "Chunky mechanical rotary camera selector click, quick relay snap and a very short burst of CRT static"
+  },
+  {
+   "group": "camera",
+   "stem": "monitor_sin_senal",
+   "new_sfx": "CameraNoSignal",
+   "target_lufs": -19,
+   "duration": 1.5,
+   "influence": 0.6,
+   "prompt": "Security camera feed losing power, crackling static cutting out into a dull electrical thud and a dying hum"
+  },
+  {
+   "group": "actions",
+   "stem": "fusible_quemado",
+   "new_sfx": "FuseBurned",
+   "target_lufs": -18,
+   "duration": 1.5,
+   "influence": 0.6,
+   "prompt": "Electrical fuse blowing inside a metal breaker box, sharp pop with a brief sizzling arc and crackle, small concrete room"
+  },
+  {
+   "group": "actions",
+   "stem": "panel_reparando_loop",
+   "new_sfx": "PanelWork",
+   "target_lufs": -24,
+   "duration": 4.0,
+   "loop": true,
+   "influence": 0.5,
+   "prompt": "Hands working inside an old metal fuse box, screwdriver scraping, small metal parts clicking and loose wires rustling, close-mic"
+  },
+  {
+   "group": "actions",
+   "stem": "matilda_sabotaje",
+   "new_sfx": "MatildaSabotage",
+   "target_lufs": -18,
+   "duration": 2.5,
+   "influence": 0.6,
+   "prompt": "Heavy animatronic metal hands tearing at an electrical panel, wrenching sheet metal and snapping wires with crackling sparks"
+  },
+  {
+   "group": "movement",
+   "stem": "mov_alfredo",
+   "replaces": "mov_alfredo.wav",
+   "duration": 4.5,
+   "influence": 0.5,
+   "prompt": "Massive animatronic bear moving slowly, deep groaning servos under heavy strain, internal steel frame creaking and low resonant clanks"
+  },
+  {
+   "group": "movement",
+   "stem": "mov_bongo",
+   "replaces": "mov_bongo.wav",
+   "duration": 6.0,
+   "influence": 0.6,
+   "prompt": "Real electric guitar, clean amp with light overdrive and spring reverb, slow tense minor-key arpeggio: single picked notes with a dissonant tritone bend, sustained and ringing, moderate volume, eerie horror atmosphere, no drums, no vocals"
+  },
+  {
+   "group": "movement",
+   "stem": "mov_matilda",
+   "replaces": "mov_matilda.wav",
+   "duration": 3.8,
+   "influence": 0.5,
+   "prompt": "Animatronic chicken moving in jerky bursts, kitchen pots and utensils rattling on a metal body, quick chirping servos and squeaky joints"
+  },
+  {
+   "group": "movement",
+   "stem": "mov_rufus",
+   "replaces": "mov_rufus.wav",
+   "duration": 4.0,
+   "influence": 0.5,
+   "prompt": "Wiry animatronic fox scurrying, fast twitching servo bursts, a loose metal hook scraping and torn fabric flapping on a rattling frame"
+  },
+  {
+   "group": "movement",
+   "stem": "mov_fausto",
+   "replaces": "mov_fausto.wav",
+   "duration": 3.5,
+   "influence": 0.5,
+   "prompt": "Rotting animatronic rabbit suit shifting, wet organic creak inside decayed fabric and rusted endoskeleton joints grinding slowly"
+  },
+  {
+   "group": "steps",
+   "stem": "paso_alfredo",
+   "replaces": "paso_animatronico_1.wav",
+   "slice": 4,
+   "duration": 4.0,
+   "influence": 0.7,
+   "prompt": "Four slow very heavy animatronic footsteps on a tile floor, deep metallic thuds with internal ringing resonance, evenly spaced"
+  },
+  {
+   "group": "steps",
+   "stem": "paso_bongo",
+   "replaces": "paso_animatronico_1.wav",
+   "slice": 4,
+   "duration": 4.0,
+   "influence": 0.7,
+   "prompt": "Four medium animatronic footsteps on a tile floor, hollow plastic shell knocks with a soft servo whir, evenly spaced"
+  },
+  {
+   "group": "steps",
+   "stem": "paso_rufus",
+   "replaces": "paso_animatronico_1.wav",
+   "slice": 4,
+   "duration": 3.0,
+   "influence": 0.7,
+   "prompt": "Four quick light animatronic footsteps, sharp metal claws clicking on a tile floor, evenly spaced"
+  },
+  {
+   "group": "steps",
+   "stem": "paso_fausto",
+   "replaces": "paso_animatronico_1.wav",
+   "slice": 4,
+   "duration": 4.5,
+   "influence": 0.7,
+   "prompt": "Four slow dragging animatronic footsteps on concrete, rusted metal foot scraping and damp rotten fabric squelching, evenly spaced"
+  },
+  {
+   "group": "special",
+   "stem": "despertar",
+   "replaces": "despertar.wav",
+   "duration": 3.0,
+   "influence": 0.6,
+   "prompt": "Distant heavy animatronic powering up in a dark hall, deep electrical thump then a slow rising servo groan and metal joints locking"
+  },
+  {
+   "group": "special",
+   "stem": "fausto_ducto_loop",
+   "replaces": "fausto_ducto_loop.wav",
+   "duration": 8.0,
+   "loop": true,
+   "influence": 0.5,
+   "prompt": "Something heavy crawling inside a narrow sheet metal air duct, slow dragging thumps and metal panels flexing, muffled"
+  },
+  {
+   "group": "special",
+   "stem": "fausto_ventila_aviso",
+   "replaces": "fausto_ventila_aviso.wav",
+   "duration": 2.5,
+   "influence": 0.6,
+   "prompt": "Air vent grate rattling violently as something presses against it from inside, buzzing metal and scraping"
+  },
+  {
+   "group": "special",
+   "stem": "fausto_ventila_entrar",
+   "new_sfx": "(FaustoBrain.ventEnterClip)",
+   "replaces": "fausto_ventila_aviso.wav",
+   "duration": 1.8,
+   "influence": 0.6,
+   "prompt": "Metal vent cover pried open and a heavy body squeezing into a duct, scraping metal and a hollow bang"
+  },
+  {
+   "group": "special",
+   "stem": "fausto_ventila_salir",
+   "new_sfx": "(FaustoBrain.ventExitClip)",
+   "replaces": "fausto_ventila_aviso.wav",
+   "duration": 1.8,
+   "influence": 0.6,
+   "prompt": "Vent grate kicked loose from inside a duct, metal cover clattering onto a concrete floor"
+  },
+  {
+   "group": "special",
+   "stem": "screamer_shadow",
+   "replaces": "screamer_shadow.wav",
+   "duration": 1.2,
+   "influence": 0.6,
+   "prompt": "Sudden hollow whoosh with a distorted low breath and a sharp static hit, ghostly, close"
+  },
+  {
+   "group": "special",
+   "stem": "susto_golpe",
+   "replaces": "susto_golpe.wav",
+   "duration": 1.0,
+   "influence": 0.7,
+   "prompt": "Massive mechanical impact, heavy metal body slamming forward, deep thud with ringing steel"
+  },
+  {
+   "group": "special",
+   "stem": "susto_chirrido",
+   "replaces": "susto_chirrido.wav",
+   "duration": 1.6,
+   "influence": 0.6,
+   "prompt": "Harsh mechanical screech, overloaded servo shrieking with grinding metal and distorted static"
+  },
+  {
+   "group": "steps",
+   "stem": "paso_matilda",
+   "replaces": "paso_matilda_1.wav",
+   "slice": 4,
+   "duration": 4.0,
+   "influence": 0.7,
+   "prompt": "Four medium animatronic footsteps on a tile floor, heavy metal clanks with pots and utensils rattling on the body, evenly spaced"
+  },
+  {
+   "group": "steps_run",
+   "stem": "paso_alfredo_run",
+   "replaces": "paso_animatronico_1.wav",
+   "slice": 4,
+   "duration": 2.6,
+   "influence": 0.7,
+   "prompt": "Four fast heavy running animatronic footsteps on a tile floor, deep metallic stomps with internal ringing and a rattling frame, quick and evenly spaced"
+  },
+  {
+   "group": "steps_run",
+   "stem": "paso_bongo_run",
+   "replaces": "paso_animatronico_1.wav",
+   "slice": 4,
+   "duration": 2.6,
+   "influence": 0.7,
+   "prompt": "Four fast running animatronic footsteps on a tile floor, hollow plastic shell knocks with a straining servo whir, quick and evenly spaced"
+  },
+  {
+   "group": "steps_run",
+   "stem": "paso_matilda_run",
+   "replaces": "paso_matilda_1.wav",
+   "slice": 4,
+   "duration": 2.6,
+   "influence": 0.7,
+   "prompt": "Four fast running animatronic footsteps on a tile floor, heavy metal clanks with kitchen utensils clattering, quick and evenly spaced"
+  },
+  {
+   "group": "steps_run",
+   "stem": "paso_rufus_run",
+   "replaces": "paso_animatronico_1.wav",
+   "slice": 4,
+   "duration": 2.4,
+   "influence": 0.7,
+   "prompt": "Four very fast sprinting animatronic footsteps, sharp metal claws scraping and clicking on a tile floor, quick and evenly spaced"
+  },
+  {
+   "group": "steps_run",
+   "stem": "paso_fausto_run",
+   "replaces": "paso_animatronico_1.wav",
+   "slice": 4,
+   "duration": 2.8,
+   "influence": 0.7,
+   "prompt": "Four fast lurching animatronic footsteps on concrete, rusted metal feet stomping and wet rotten fabric slapping, quick and evenly spaced"
+  },
+  {
+   "group": "dawn",
+   "stem": "amanecer_ambiente",
+   "target_lufs": -26,
+   "duration": 9,
+   "influence": 0.55,
+   "prompt": "Calm early morning ambience: gentle birdsong outside a window, a distant quiet city waking up, soft warm room tone, peaceful, no music"
+  },
+  {
+   "group": "dread",
+   "stem": "pavor_metal_lejano",
+   "target_lufs": -24,
+   "duration": 3,
+   "influence": 0.55,
+   "prompt": "Distant heavy metal clang echoing down an empty dark pizzeria hallway, slow reverb tail, eerie, no music"
+  },
+  {
+   "group": "dread",
+   "stem": "pavor_susurros",
+   "target_lufs": -27,
+   "duration": 4,
+   "influence": 0.55,
+   "prompt": "Faint unintelligible whispers close to the ear, several overlapping raspy voices, creepy, dry, no music"
+  },
+  {
+   "group": "dread",
+   "stem": "pavor_caja_musica",
+   "target_lufs": -26,
+   "duration": 5,
+   "influence": 0.55,
+   "prompt": "Broken old music box playing a slow detuned lullaby fragment far away, warbling and slowing down, eerie, no words"
+  },
+  {
+   "group": "dread",
+   "stem": "pavor_respiracion",
+   "target_lufs": -25,
+   "duration": 3,
+   "influence": 0.55,
+   "prompt": "Heavy slow mechanical breathing right behind the listener, wheezing servo and air hiss, unsettling, no music"
+  },
+  {
+   "group": "dread",
+   "stem": "pavor_zumbido",
+   "target_lufs": -25,
+   "duration": 4,
+   "influence": 0.55,
+   "prompt": "Low electrical hum swelling into a dissonant sting with crackling fluorescent light buzz, horror tension, no music"
+  },
+  {
+   "group": "dread",
+   "stem": "pavor_pasos_arriba",
+   "target_lufs": -26,
+   "duration": 4,
+   "influence": 0.55,
+   "prompt": "Slow heavy metallic footsteps walking on the floor above, muffled through the ceiling, creaking, no music"
+  },
+  {
+   "group": "props",
+   "stem": "vaso_romper",
+   "target_lufs": -14,
+   "duration": 1.5,
+   "influence": 0.6,
+   "prompt": "Drinking glass thrown and shattering on a hard tile floor, loud sharp crash with tinkling glass shards scattering, kitchen reverb, no music"
+  },
+  {
+   "group": "honk",
+   "stem": "nariz_peluche",
+   "target_lufs": -26,
+   "duration": 0.8,
+   "influence": 0.7,
+   "prompt": "Real recording of a single squeeze of a small rubber bulb bike horn: one short realistic 'honk', brass reed, natural and slightly soft, close microphone, quiet room, no echo, no music, nothing else"
+  },
+  {
+   "group": "honk",
+   "stem": "nariz_peluche_b",
+   "target_lufs": -26,
+   "duration": 0.8,
+   "influence": 0.7,
+   "prompt": "Real recording of one squeeze of an old rubber bulb horn on a toy, single short 'honk', a bit airy and worn, natural, close microphone, no echo, no music, nothing else"
+  },
+  {
+   "group": "honk",
+   "stem": "nariz_peluche_c",
+   "target_lufs": -26,
+   "duration": 0.8,
+   "influence": 0.7,
+   "prompt": "Foley recording: a hand squeezes a stuffed toy's squeaky honk nose once, single short realistic honk, soft and natural, close microphone, no music, nothing else"
+  },
+  {
+   "group": "corto",
+   "stem": "corto_lluvia",
+   "target_lufs": -27,
+   "duration": 10,
+   "influence": 0.6,
+   "prompt": "Steady heavy rain falling on wet asphalt and a car roof at night, constant and even, no thunder, no music, no voices",
+   "loop": true
+  },
+  {
+   "group": "corto",
+   "stem": "corto_trueno",
+   "target_lufs": -19,
+   "duration": 6,
+   "influence": 0.6,
+   "prompt": "A close, powerful thunder crack followed by a long deep rolling rumble fading away, light rain in the background, no music"
+  },
+  {
+   "group": "corto",
+   "stem": "corto_motor",
+   "target_lufs": -25,
+   "duration": 8,
+   "influence": 0.6,
+   "prompt": "Old 1980s sedan driving steadily at night on a wet road, low warm engine hum, tires hissing on wet asphalt, windshield wipers swishing slowly, constant, no music",
+   "loop": true
+  },
+  {
+   "group": "corto",
+   "stem": "corto_frenado",
+   "target_lufs": -22,
+   "duration": 5,
+   "influence": 0.6,
+   "prompt": "An old car slows down and stops on wet asphalt, tires squishing, brief brake squeak, then the key turns and the engine shuts off and sputters to silence, light rain, no music"
+  },
+  {
+   "group": "corto",
+   "stem": "corto_puerta_auto",
+   "target_lufs": -22,
+   "duration": 3,
+   "influence": 0.6,
+   "prompt": "Old car door opens with a metal creak, a shoe steps onto wet asphalt, then the heavy car door slams shut, light rain, no music"
+  },
+  {
+   "group": "corto",
+   "stem": "corto_neon",
+   "target_lufs": -24,
+   "duration": 4,
+   "influence": 0.6,
+   "prompt": "An old neon sign switching on at night: electric clunk, crackling sparks, flickering buzz that settles into a steady low electric hum, no music"
+  },
+  {
+   "group": "corto",
+   "stem": "corto_puerta_entrada",
+   "target_lufs": -22,
+   "duration": 4,
+   "influence": 0.6,
+   "prompt": "Pushing open an old glass entrance door of a closed restaurant, rusty hinge creak, a small bell above the door jingles, then the door swings shut with a soft thud, no music"
+  },
+  {
+   "group": "corto",
+   "stem": "cine_golpes_puerta",
+   "target_lufs": -18,
+   "duration": 4,
+   "influence": 0.6,
+   "prompt": "Three heavy violent blows against a boarded-up wooden door from the other side, wood planks creak and crack, nails squeal, dust falling, large empty room, no music"
+  },
+  {
+   "group": "corto",
+   "stem": "entrada_puerta_cerrada",
+   "target_lufs": -22,
+   "duration": 1.6,
+   "influence": 0.6,
+   "prompt": "Someone pushes and rattles a locked glass double door, the metal lock and chain clack, the door does not open, no music"
+  },
+  {
+   "group": "corto",
+   "stem": "entrada_chicles",
+   "target_lufs": -24,
+   "duration": 2.5,
+   "influence": 0.6,
+   "prompt": "Old gumball machine: a coin drops in, the metal crank turns with a ratchet click, a gumball rolls down the chute and taps the little metal door, no music"
+  },
+  {
+   "group": "corto",
+   "stem": "entrada_caja",
+   "target_lufs": -22,
+   "duration": 2,
+   "influence": 0.6,
+   "prompt": "Old mechanical cash register: two keys pressed, the bell rings once and the metal drawer slides open, no music"
+  },
+  {
+   "group": "corto_ojos",
+   "stem": "corto_ojos",
+   "target_lufs": -24,
+   "duration": 2.5,
+   "influence": 0.7,
+   "prompt": "Subtle eerie horror sting: a soft low cello note swells and a faint high glassy shimmer rises, then fades into silence, quiet and unsettling, no impact, no hit, no crash, no music beat"
+  }
+ ],
+ "_honk_note": "Playtest 2026-12-16: squeaky honk rejected; rubber bulb horn. Variants b/c kept for the player to choose (not wired)."
+}

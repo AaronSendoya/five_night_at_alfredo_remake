@@ -98,12 +98,17 @@ namespace Alfredo
             return false;
         }
 
+        // Reutilizadas en cada llamada: NextWarp se usa cada fotograma (volumen por distancia) y antes creaba basura.
+        // Solo se llama desde el hilo principal y no es reentrante.
+        static readonly Dictionary<ZoneInfo, Warp> firstStep = new Dictionary<ZoneInfo, Warp>();
+        static readonly Queue<ZoneInfo> queue = new Queue<ZoneInfo>();
+        static readonly HashSet<ZoneInfo> visited = new HashSet<ZoneInfo>();
+
         public static Warp NextWarp(ZoneInfo from, ZoneInfo to)
         {
             if (from == null || to == null || from == to) return null;
-            var firstStep = new Dictionary<ZoneInfo, Warp>();
-            var queue = new Queue<ZoneInfo>();
-            var visited = new HashSet<ZoneInfo> { from };
+            firstStep.Clear(); queue.Clear(); visited.Clear();
+            visited.Add(from);
             queue.Enqueue(from);
             while (queue.Count > 0)
             {

@@ -27,6 +27,8 @@ namespace Alfredo
         [SerializeField] Transform playerSpawn;
         [Tooltip("Corto que se ve la primera vez que se entra a la noche 5")]
         [SerializeField] Night5Cinematic night5Cinematic;
+        [Tooltip("Corto de inicio: el guardia llega a la pizzería (noche 1, después del periódico)")]
+        [SerializeField] IntroCinematic introCinematic;
         [Tooltip("Cheque de pago al terminar la noche 6")]
         [SerializeField] PaycheckScreen paycheck;
 
@@ -47,7 +49,7 @@ namespace Alfredo
         [SerializeField, Range(0f, 1f)] float impactVolume = 1f;
         [SerializeField, Range(0f, 1f)] float screechVolume = 0.9f;
         [Tooltip("Volumen del grito propio del animatrónico encima de las capas")]
-        [SerializeField, Range(0f, 1f)] float screamVolume = 0.7f;
+        [SerializeField, Range(0f, 1f)] float screamVolume = 1f;   // antes 0,7: en el teléfono el susto se oía flojo
 
         public GameState State { get; private set; } = GameState.Intro;
         public NightConfig Night { get; private set; }
@@ -105,16 +107,29 @@ namespace Alfredo
             StartCoroutine(IntroRoutine());
         }
 
+        /// <summary>Noche que empieza con el cortometraje del guardia (antes era la 5).</summary>
+        const int CinematicNight = 4;
+
         IEnumerator IntroRoutine()
         {
             // Noche 1: recorte de periódico "Se busca personal" antes de empezar (tras el tutorial).
-            if (Night.night == 1) yield return NewspaperIntro.Play();
-            // Noche 5: siempre empieza con el corto (se puede saltar con su botón).
-            if (Night.night == 5 && night5Cinematic != null)
+            if (Night.night == 1)
+            {
+                yield return NewspaperIntro.Play();
+                // Después del periódico, el corto de la llegada a la pizzería (se puede saltar con su botón).
+                if (introCinematic != null)
+                {
+                    SetState(GameState.Cinematic);
+                    yield return introCinematic.Play();
+                }
+            }
+            // Noche 4: siempre empieza con el corto, tanto al llegar desde la noche 3 como al elegirla en el menú
+            // (se puede saltar con su botón).
+            if (Night.night == CinematicNight && night5Cinematic != null)
             {
                 SetState(GameState.Cinematic);
                 yield return night5Cinematic.Play();
-                SaveSystem.MarkCinematicSeen(5);
+                SaveSystem.MarkCinematicSeen(CinematicNight);
             }
             SetState(GameState.Intro);
             AudioManager.PlaySfx(Sfx.NightStart);
@@ -134,6 +149,7 @@ namespace Alfredo
             if (State != GameState.Playing) return;
             SaveSystem.CompleteNight(Night.night);
             AudioManager.StopAllLoops();
+            AudioManager.StopCreatureSources();   // la risa de Alfredo o la canción de Rufus no siguen sonando al amanecer
             AudioManager.SetAmbience(false);
             // Noche 6: primero llega el cheque de pago (con su propia música) y después la pantalla de victoria.
             if (Night.night == 6 && paycheck != null) { StartCoroutine(PaycheckRoutine()); return; }

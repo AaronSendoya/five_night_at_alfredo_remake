@@ -1,0 +1,299 @@
+{
+  "design": {
+    "alfredo": [
+      {
+        "file": "previews\\alfredo_1.mp3",
+        "generated_voice_id": "hKTBosQvEOrLBqGAVS7j",
+        "duration": 11.4705
+      },
+      {
+        "file": "previews\\alfredo_2.mp3",
+        "generated_voice_id": "CRts50QQFjsuSmxgrLGk",
+        "duration": 11.31375
+      },
+      {
+        "file": "previews\\alfredo_3.mp3",
+        "generated_voice_id": "scTrKq3sOp6myWSBhTnJ",
+        "duration": 11.00025
+      }
+    ],
+    "bongo": [
+      {
+        "file": "previews\\bongo_1.mp3",
+        "generated_voice_id": "ponVDMVhhNBqH3MfLvYj",
+        "duration": 10.5300625
+      },
+      {
+        "file": "previews\\bongo_2.mp3",
+        "generated_voice_id": "tj4PdANa3K3ck2efUEAn",
+        "duration": 10.6868125
+      },
+      {
+        "file": "previews\\bongo_3.mp3",
+        "generated_voice_id": "DSwsm0el8O7WSretm6RK",
+        "duration": 10.8435625
+      }
+    ],
+    "matilda": [
+      {
+        "file": "previews\\matilda_1.mp3",
+        "generated_voice_id": "J8vk44i1t29ElNJCaxqC",
+        "duration": 12.0451875
+      },
+      {
+        "file": "previews\\matilda_2.mp3",
+        "generated_voice_id": "rweFY00Wp1stqxhCBOTZ",
+        "duration": 11.6533125
+      },
+      {
+        "file": "previews\\matilda_3.mp3",
+        "generated_voice_id": "6W45eL8LDpj5L9X6OaMQ",
+        "duration": 11.7316875
+      }
+    ],
+    "rufus": [
+      {
+        "file": "previews\\rufus_1.mp3",
+        "generated_voice_id": "XE5Z8d3SjluySht7ou2i",
+        "duration": 7.8133125
+      },
+      {
+        "file": "previews\\rufus_2.mp3",
+        "generated_voice_id": "6fkyzoG5nHqfPXY4uGRW",
+        "duration": 8.675375
+      },
+      {
+        "file": "previews\\rufus_3.mp3",
+        "generated_voice_id": "leNmyuZ9yByQXyzHsBxi",
+        "duration": 8.675375
+      }
+    ],
+    "fausto": [
+      {
+        "file": "previews\\fausto_1.mp3",
+        "generated_voice_id": "2PpwYzEho7Kap5xD9nwb",
+        "duration": 13.4035625
+      },
+      {
+        "file": "previews\\fausto_2.mp3",
+        "generated_voice_id": "n63xKPvhlO7xl7YP1oRx",
+        "duration": 13.952125
+      },
+      {
+        "file": "previews\\fausto_3.mp3",
+        "generated_voice_id": "zW9dhqnzjJeVyFcEg6lu",
+        "duration": 13.952125
+      }
+    ],
+    "guard": [
+      {
+        "file": "previews\\guard_1.mp3",
+        "generated_voice_id": "SbYXJW9KiSOeA36Sb80P",
+        "duration": 9.1716875
+      },
+      {
+        "file": "previews\\guard_2.mp3",
+        "generated_voice_id": "m33D3qIPNbAKuow8HDAE",
+        "duration": 9.4851875
+      },
+      {
+        "file": "previews\\guard_3.mp3",
+        "generated_voice_id": "njRAGXY6F7nQtitnIW3X",
+        "duration": 9.3284375
+      }
+    ]
+  },
+  "sfx": {
+    "snd_open_camera": {
+      "target_lufs": -24.8
+    },
+    "monitor_cerrar": {
+      "target_lufs": -20
+    },
+    "snd_camera": {
+      "target_lufs": -14.1
+    },
+    "snd_camera_on": {
+      "target_lufs": -30
+    },
+    "cam_cambio": {
+      "target_lufs": -25.5
+    },
+    "monitor_sin_senal": {
+      "target_lufs": -19
+    },
+    "fusible_quemado": {
+      "target_lufs": -18
+    },
+    "panel_reparando_loop": {
+      "target_lufs": -24
+    },
+    "matilda_sabotaje": {
+      "target_lufs": -18
+    },
+    "mov_alfredo": {
+      "target_lufs": -21.4
+    },
+    "mov_bongo": {
+      "target_lufs": -13.9
+    },
+    "mov_matilda": {
+      "target_lufs": -18.0
+    },
+    "mov_rufus": {
+      "target_lufs": -17.7
+    },
+    "mov_fausto": {
+      "target_lufs": -27.8
+    },
+    "paso_alfredo": {
+      "target_lufs": -20.0
+    },
+    "paso_bongo": {
+      "target_lufs": -20.0
+    },
+    "paso_rufus": {
+      "target_lufs": -20.0
+    },
+    "paso_fausto": {
+      "target_lufs": -20.0
+    },
+    "despertar": {
+      "target_lufs": -17.1
+    },
+    "fausto_ducto_loop": {
+      "target_lufs": -15.5
+    },
+    "fausto_ventila_aviso": {
+      "target_lufs": -13.2
+    },
+    "fausto_ventila_entrar": {
+      "target_lufs": -13.2
+    },
+    "fausto_ventila_salir": {
+      "target_lufs": -13.2
+    },
+    "screamer_shadow": {
+      "target_lufs": -14.6
+    },
+    "susto_golpe": {
+      "target_lufs": -15.1
+    },
+    "susto_chirrido": {
+      "target_lufs": -12.6
+    },
+    "paso_matilda": {
+      "target_lufs": -17.5
+    },
+    "paso_alfredo_run": {
+      "target_lufs": -20.0
+    },
+    "paso_bongo_run": {
+      "target_lufs": -20.0
+    },
+    "paso_matilda_run": {
+      "target_lufs": -17.5
+    },
+    "paso_rufus_run": {
+      "target_lufs": -20.0
+    },
+    "paso_fausto_run": {
+      "target_lufs": -20.0
+    },
+    "amanecer_ambiente": {
+      "target_lufs": -26
+    },
+    "pavor_metal_lejano": {
+      "target_lufs": -24
+    },
+    "pavor_susurros": {
+      "target_lufs": -27
+    },
+    "pavor_caja_musica": {
+      "target_lufs": -26
+    },
+    "pavor_respiracion": {
+      "target_lufs": -25
+    },
+    "pavor_zumbido": {
+      "target_lufs": -25
+    },
+    "pavor_pasos_arriba": {
+      "target_lufs": -26
+    },
+    "nariz_peluche": {
+      "target_lufs": -26
+    },
+    "vaso_romper": {
+      "target_lufs": -14
+    },
+    "nariz_peluche_b": {
+      "target_lufs": -26
+    },
+    "nariz_peluche_c": {
+      "target_lufs": -26
+    },
+    "corto_lluvia": {
+      "target_lufs": -27
+    },
+    "corto_trueno": {
+      "target_lufs": -19
+    },
+    "corto_motor": {
+      "target_lufs": -25
+    },
+    "corto_frenado": {
+      "target_lufs": -22
+    },
+    "corto_puerta_auto": {
+      "target_lufs": -22
+    },
+    "corto_neon": {
+      "target_lufs": -24
+    },
+    "corto_puerta_entrada": {
+      "target_lufs": -22
+    },
+    "cine_golpes_puerta": {
+      "target_lufs": -18
+    },
+    "entrada_puerta_cerrada": {
+      "target_lufs": -22
+    },
+    "entrada_chicles": {
+      "target_lufs": -24
+    },
+    "entrada_caja": {
+      "target_lufs": -22
+    },
+    "corto_ojos": {
+      "target_lufs": -24
+    }
+  },
+  "voices": {
+    "alfredo": {
+      "voice_id": "scTrKq3sOp6myWSBhTnJ",
+      "preview": "previews\\alfredo_3.mp3"
+    },
+    "bongo": {
+      "voice_id": "tj4PdANa3K3ck2efUEAn",
+      "preview": "previews\\bongo_2.mp3"
+    },
+    "matilda": {
+      "voice_id": "rweFY00Wp1stqxhCBOTZ",
+      "preview": "previews\\matilda_2.mp3"
+    },
+    "rufus": {
+      "voice_id": "6fkyzoG5nHqfPXY4uGRW",
+      "preview": "previews\\rufus_2.mp3"
+    },
+    "fausto": {
+      "voice_id": "n63xKPvhlO7xl7YP1oRx",
+      "preview": "previews\\fausto_2.mp3"
+    },
+    "guard": {
+      "voice_id": "m33D3qIPNbAKuow8HDAE",
+      "preview": "previews\\guard_2.mp3"
+    }
+  }
+}

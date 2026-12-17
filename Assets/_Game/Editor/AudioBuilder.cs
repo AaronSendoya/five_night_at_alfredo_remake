@@ -27,7 +27,7 @@ namespace Alfredo.EditorTools
             (Sfx.Step4, "paso_4.wav", 0.32f),
             (Sfx.FlashlightOn, "linterna_on.wav", 0.8f),
             (Sfx.FlashlightOff, "linterna_off.wav", 0.7f),
-            (Sfx.CrankLoop, "manivela_loop.wav", 0.55f),
+            (Sfx.CrankLoop, "manivela_loop.wav", 0.4f),   // antes 0,55: muy fuerte en el teléfono (v2: además más opaco)
             (Sfx.BatteryLow, "bateria_baja.wav", 0.6f),
             (Sfx.BatteryEmpty, "bateria_vacia.wav", 0.7f),
             (Sfx.HideIn, "esconderse_entrar.wav", 0.7f),
@@ -59,7 +59,37 @@ namespace Alfredo.EditorTools
             // ni la risa de Alfredo.
             (Sfx.ChaseLoop, "persecucion_loop.wav", 0.35f),
             (Sfx.CameraSwitch, "cam_cambio.wav", 0.85f),
+            // Efectos complementarios (ElevenLabs, Audio/v2): apagado del monitor, caída de señal, fusible que salta
+            // y manos trabajando en el panel
+            (Sfx.CameraClose, "monitor_cerrar.wav", 0.75f),
+            (Sfx.CameraNoSignal, "monitor_sin_senal.wav", 0.8f),
+            (Sfx.FuseBurned, "fusible_quemado.wav", 0.8f),
+            (Sfx.PanelWork, "panel_reparando_loop.wav", 0.6f),
         };
+
+        /// <summary>
+        /// Carpeta de la versión nueva del audio. Si existe un archivo con el mismo nombre (cualquier extensión)
+        /// en Audio/v2/, se usa ese; los originales quedan en Audio/ sin tocar. Para volver atrás: UseV2 = false
+        /// y reconstruir las escenas (Alfredo > 1. Construir escenas).
+        /// </summary>
+        public const bool UseV2 = true;
+        const string AudioRoot = "Assets/_Game/Audio/";
+
+        /// <summary>Busca 'stem' (sin extensión) primero en Audio/v2/ y luego en Audio/.</summary>
+        /// <summary>Sonidos que siempre usan el original aunque exista versión en v2/ (decisión del jugador tras probarlos).</summary>
+        static readonly System.Collections.Generic.HashSet<string> KeepOriginal = new System.Collections.Generic.HashSet<string> { "snd_open_camera" };   // abrir y salir del monitor
+
+        public static AudioClip Find(string stem)
+        {
+            string[] dirs = UseV2 && !KeepOriginal.Contains(stem) ? new[] { AudioRoot + "v2/", AudioRoot } : new[] { AudioRoot };
+            foreach (var dir in dirs)
+                foreach (var ext in new[] { ".wav", ".ogg", ".mp3" })
+                {
+                    var c = AssetDatabase.LoadAssetAtPath<AudioClip>(dir + stem + ext);
+                    if (c != null) return c;
+                }
+            return null;
+        }
 
         /// <summary>Música del menú (solo el menú). Se acepta .ogg, .mp3 o .wav con el nombre musica_menu.</summary>
         static readonly string[] MenuMusicFiles = { "musica_menu.ogg", "musica_menu.mp3", "musica_menu.wav" };
@@ -94,7 +124,7 @@ namespace Alfredo.EditorTools
 
         static AudioClip Load(string file)
         {
-            var clip = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/_Game/Audio/" + file);
+            var clip = Find(System.IO.Path.GetFileNameWithoutExtension(file));
             if (clip == null) Debug.LogError("[Alfredo] Falta el audio " + file);
             return clip;
         }

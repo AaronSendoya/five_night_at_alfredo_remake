@@ -1,0 +1,132 @@
+{
+ "model": "eleven_v4",
+ "candidates": {
+  "liam": "TX3LPaxmHKxFdv7VOQHJ",
+  "chris": "iP95p4xoKVk53GoZ742B",
+  "bill": "pqHfZKP75CvOlQylNhV4"
+ },
+ "test_text": "¿Hola? ¿Hola? Bueno, espero que se me escuche. Felicidades, pasaste tu primera noche, jeje.",
+ "voice": "chris",
+ "calls": {
+  "2": {
+   "seed": 21,
+   "lead_in": 0.9,
+   "lines": [
+    {
+     "say": "[casual] ¿Hola? ¿Hola? Eh, hola otra vez.",
+     "sub": "¿Hola? ¿Hola? Eh, hola otra vez."
+    },
+    {
+     "say": "Si estás escuchando esto, sobreviviste a tu primera noche. ¡Felicidades! [chuckles] Jeje.",
+     "sub": "Si estás escuchando esto, sobreviviste a tu primera noche. ¡Felicidades! Jeje."
+    },
+    {
+     "say": "Bueno, hoy van a estar un poco más activos. No te preocupes, es normal... creo.",
+     "sub": "Bueno, hoy van a estar un poco más activos. No te preocupes, es normal... creo."
+    },
+    {
+     "say": "Las cámaras ayudan, pero gastan luz. Échales un vistazo rápido y ciérralas.",
+     "sub": "Las cámaras ayudan, pero gastan luz. Échales un vistazo rápido y ciérralas."
+    },
+    {
+     "say": "Si escuchas a Alfredo reírse, no lo pienses: escóndete.",
+     "sub": "Si escuchas a Alfredo reírse, no lo pienses: escóndete."
+    },
+    {
+     "say": "Y si la guitarra de Bongo suena muy fuerte, es que ya lo tienes cerca.",
+     "sub": "Y si la guitarra de Bongo suena muy fuerte, es que ya lo tienes cerca."
+    },
+    {
+     "say": "Ah, y Matilda. A Matilda le gusta el panel de fusibles, no me preguntes por qué.",
+     "sub": "Ah, y Matilda. A Matilda le gusta el panel de fusibles, no me preguntes por qué."
+    },
+    {
+     "say": "Si la ves en Mantenimiento, no vayas. Espera a que se aleje.",
+     "sub": "Si la ves en Mantenimiento, no vayas. Espera a que se aleje."
+    },
+    {
+     "say": "[sighs] Bueno, eso es todo por hoy. Te llamo mañana. Buenas noches.",
+     "sub": "Bueno, eso es todo por hoy. Te llamo mañana. Buenas noches."
+    }
+   ]
+  },
+  "3": {
+   "seed": 31,
+   "lead_in": 0.9,
+   "lines": [
+    {
+     "say": "[nervous] Hola, hola. Tercera noche, ¿eh? Lo estás haciendo muy bien.",
+     "sub": "Hola, hola. Tercera noche, ¿eh? Lo estás haciendo muy bien."
+    },
+    {
+     "say": "Yo... la verdad, yo no duré tanto en tu puesto. [nervous laugh] Jeje.",
+     "sub": "Yo... la verdad, yo no duré tanto en tu puesto. Jeje."
+    },
+    {
+     "say": "Oye, quería contarte algo. Esta mañana encontré el panel eléctrico abierto.",
+     "sub": "Oye, quería contarte algo. Esta mañana encontré el panel eléctrico abierto."
+    },
+    {
+     "say": "Y yo no tengo la llave. Nadie la tiene.",
+     "sub": "Y yo no tengo la llave. Nadie la tiene."
+    },
+    {
+     "say": "Si se va la luz, alumbra a Rufus con la linterna. No le gusta la luz, se va.",
+     "sub": "Si se va la luz, alumbra a Rufus con la linterna. No le gusta la luz, se va."
+    },
+    {
+     "say": "Otra cosa... en las fotos viejas del restaurante hay cinco animatrónicos. Cinco.",
+     "sub": "Otra cosa... en las fotos viejas del restaurante hay cinco animatrónicos. Cinco."
+    },
+    {
+     "say": "Aquí solo hay cuatro. Nadie me ha sabido explicar eso.",
+     "sub": "Aquí solo hay cuatro. Nadie me ha sabido explicar eso."
+    },
+    {
+     "say": "[quietly] Llevo días escuchando golpes detrás del escenario. Hoy me quedé a revisar.",
+     "sub": "Llevo días escuchando golpes detrás del escenario. Hoy me quedé a revisar."
+    },
+    {
+     "say": "Te dejo grabado esto por si... [pause] ¿Hola? ¿Hay alguien ahí?",
+     "sub": "Te dejo grabado esto por si... ¿Hola? ¿Hay alguien ahí?"
+    },
+    {
+     "say": "[whispers] Esa puerta estaba cerrada...",
+     "sub": "Esa puerta estaba cerrada..."
+    },
+    {
+     "say": "[gasps sharply] [in pain] ¡Agh...! [choking] N-no... ayu...",
+     "sub": "¡Agh—",
+     "hold": 1.2
+    }
+   ],
+   "ending": {
+    "_note": "Lo apuñalan por detrás sin aviso: susurro, medio segundo de silencio, la puñalada (apagada, lejos del auricular) cae justo sobre su jadeo y la línea se corta en seco en la primera sílaba del grito. Sin auricular cayendo ni estática: silencio total, para dejar la duda. Offsets en segundos desde el inicio de la línea indicada (base 0).",
+    "sfx": [
+     {
+      "stem": "tel_puerta_detras",
+      "line": 9,
+      "offset": -1.6,
+      "seconds": 2.0,
+      "gain_db": -9,
+      "prompt": "Old heavy metal door slowly creaking open in a distant back room, quiet, eerie, no music"
+     },
+     {
+      "stem": "tel_punalada",
+      "line": 10,
+      "offset": -0.87,
+      "seconds": 1.2,
+      "gain_db": -19,
+      "prompt": "Knife stabbing into a man's back, sharp wet flesh puncture with a heavy body thud, close and brutal, no music"
+     }
+    ],
+    "cut_line": 10,
+    "cut_offset": 0.05,
+    "dead_air": 2.5,
+    "cut_fade": 0.004
+   }
+  }
+ },
+ "_voice_choice": "Test 2026-12-16 vs snd_phone_guy_hello (night 1): chris F0 147 Hz (n1 144), pitch variation 5.44 st (n1 5.15), closest spectrum. Premade voice: uses no voice slot.",
+ "_story": "Original script. Continues night 1 (previous guard). Follows FNAF 1 phone-call structure: night 2 = more activity + per-animatronic tips; night 3 = caller grows uneasy, hints at the fifth animatronic (Fausto) and the opened fuse panel (night 3 intro), then is attacked from behind and the call dies."
+}

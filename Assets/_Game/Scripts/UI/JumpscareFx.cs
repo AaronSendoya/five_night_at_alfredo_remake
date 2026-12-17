@@ -14,6 +14,9 @@ namespace Alfredo
     /// 4) Mantiene el primer plano con un espasmo vertical rapidísimo, alternando cada 2 cuadros con la
     ///    versión invertida de alto contraste; estática de TV encima; aberración cromática y ojo de pez
     ///    que decaen en 0,4 s.
+    /// 5) Encima, efectos que sí afectan a la UI (el post-procesado solo toca la cámara, no esta imagen):
+    ///    cortes de glitch horizontales teñidos de rojo o cian, parpadeo de luz como
+    ///    de foco que falla, pulso rojo en el destello, segunda embestida al final y vibración del teléfono.
     /// Los cuadros vienen del arte del juego (sp_susto_*: penumbra, iluminado, invertido). Si un
     /// animatrónico no los tiene, se usa su sprite de siempre con el mismo movimiento.
     /// </summary>
@@ -35,6 +38,12 @@ namespace Alfredo
         [SerializeField] float tiltDegrees = 20f;
         [SerializeField] float shakePixels = 14f;
         [SerializeField, Range(0f, 1f)] float staticAlpha = 0.18f;
+        [Header("Terror extra")]
+        [Tooltip("Salto horizontal de un corte de glitch (px)")]
+        [SerializeField] float glitchPixels = 60f;
+        [Tooltip("Probabilidad por cuadro de un corte de glitch (salto horizontal brusco)")]
+        [SerializeField, Range(0f, 1f)] float glitchChance = 0.12f;
+        [SerializeField] bool vibrate = true;
 
         Texture2D noiseTex;
         Color32[] noisePx;
@@ -101,9 +110,17 @@ namespace Alfredo
             rt.localRotation = Quaternion.identity;
             rt.anchoredPosition = basePos;
             SetPostFx(1f, -0.35f);
+            flash.color = new Color(0.55f, 0f, 0f, 0.35f);   // pulso rojo que se apaga
+#if UNITY_ANDROID || UNITY_IOS
+            if (vibrate) Handheld.Vibrate();
+#endif
             if (staticNoise != null) staticNoise.color = new Color(1f, 1f, 1f, staticAlpha);
             t = 0f;
-            while (t < lunge) { t += Time.unscaledDeltaTime; UpdateNoise(); Decay(Time.unscaledTime - lungeStart); yield return null; }
+            while (t < lunge)
+            {
+                t += Time.unscaledDeltaTime; UpdateNoise(); Decay(Time.unscaledTime - lungeStart);
+                yield return null;
+            }
 
             // 4) Espasmo: vibración vertical rapidísima + alternancia con la versión invertida cada 2 cuadros.
             t = 0f;
@@ -117,9 +134,21 @@ namespace Alfredo
                 float amp = inSpasm ? shakePixels : shakePixels * 0.35f;
                 float y = (frame % 2 == 0 ? 1f : -1f) * amp * Random.Range(0.6f, 1f);
                 float x = Random.Range(-amp, amp) * 0.25f;
+                // Corte de glitch: un salto horizontal brusco de un cuadro, teñido de rojo o cian (señal rota).
+                bool glitch = Random.value < glitchChance;
+                if (glitch) x += Random.Range(-1f, 1f) * glitchPixels;
                 rt.anchoredPosition = basePos + new Vector2(x, y);
                 float pulse = inSpasm ? Random.Range(0f, 0.05f) : 0f;
-                rt.localScale = Vector3.one * (lungeScale + pulse);
+                // Segunda embestida en el último tramo: vuelve a acercarse de golpe.
+                float late = Mathf.Clamp01((t - (total - 0.35f)) / 0.12f);
+                rt.localScale = Vector3.one * (lungeScale + pulse + late * 0.18f);
+                // Luz que falla: la cara parpadea entre iluminada y casi a oscuras.
+                float lamp = inSpasm ? 1f : (Random.value < 0.07f ? 0.25f : 1f);
+                face.color = glitch ? (Random.value < 0.5f ? new Color(1f, 0.35f, 0.35f) : new Color(0.45f, 1f, 1f)) * lamp
+                                    : new Color(lamp, lamp, lamp, 1f);
+                face.color = new Color(face.color.r, face.color.g, face.color.b, 1f);
+                float red = Mathf.Max(0f, 0.35f - (Time.unscaledTime - lungeStart) * 0.8f) + late * 0.25f;
+                flash.color = new Color(0.55f, 0f, 0f, red);
                 if (staticNoise != null) staticNoise.color = new Color(1f, 1f, 1f, inSpasm ? staticAlpha : staticAlpha * 0.3f);
                 UpdateNoise();
                 Decay(Time.unscaledTime - lungeStart);
@@ -132,6 +161,8 @@ namespace Alfredo
             rt.anchoredPosition = basePos;
             rt.localScale = Vector3.one;
             rt.localRotation = Quaternion.identity;
+            face.color = Color.white;
+            flash.color = new Color(0f, 0f, 0f, 0f);
             if (staticNoise != null) staticNoise.color = new Color(1f, 1f, 1f, 0f);
             if (subtitle != null) subtitle.text = "";
             TeardownPostFx();

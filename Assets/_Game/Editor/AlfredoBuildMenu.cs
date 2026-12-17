@@ -46,7 +46,7 @@ namespace Alfredo.EditorTools
                 // | persecuciones | fusibles: intervalo, %, rotos al inicio, aparición
                 // Noche 1: Alfredo y Rufus no se activan.
                 new { n = 1, ai = new[] { 0, 5, 5, 0 },     boot = new[] { 0f, M(2, 30), M(2, 0), M(2, 0) },     fausto = 1f,   chases = 2, burn = 110f, chance = 30f, broken = 0, spawn = 35f },
-                new { n = 2, ai = new[] { 10, 10, 10, 10 }, boot = new[] { M(2, 0), M(1, 10), M(1, 0), M(2, 0) }, fausto = 1f,   chases = 3, burn = 95f, chance = 35f, broken = 0, spawn = 30f },
+                new { n = 2, ai = new[] { 10, 10, 10, 10 }, boot = new[] { M(2, 0), M(1, 30), M(1, 20), M(2, 0) }, fausto = 1f,   chases = 3, burn = 95f, chance = 35f, broken = 0, spawn = 30f },
                 new { n = 3, ai = new[] { 15, 15, 15, 15 }, boot = new[] { M(1, 0), M(0, 15), M(0, 20), M(1, 0) }, fausto = 1f,  chases = 4, burn = 85f, chance = 40f, broken = 1, spawn = 25f },
                 new { n = 4, ai = new[] { 20, 20, 20, 20 }, boot = new[] { M(0, 30), M(0, 10), M(0, 5), M(0, 30) }, fausto = 1f, chases = 4, burn = 75f, chance = 45f, broken = 2, spawn = 20f },
                 // Noche 5: como la 4 (IA, fusibles, zonas). Lo nuevo: Fausto (1:00 AM) y 5 repuestos a la vez.
@@ -79,9 +79,9 @@ namespace Alfredo.EditorTools
                 cfg.aiFausto = d.n >= 5 ? 20 : 0;
                 cfg.faustoFromHour = d.fausto;
                 cfg.maxFusesOnMap = d.n >= 5 ? 5 : 4;
-                // La Sala clausurada (guarida de Springtrap) nunca recibe repuestos al azar. Desde la noche 3 tampoco
-                // aparecen en las zonas más peligrosas (los animatrónicos y Shadow Alfredo).
-                cfg.fuseExcludedZones = d.n >= 3 ? new[] { "Escenario", "Cuarto secreto", "Sala clausurada" } : new[] { "Sala clausurada" };
+                // En ninguna noche aparecen repuestos en la Sala clausurada (guarida de Springtrap) ni en las zonas más
+                // peligrosas (Escenario y Cuarto secreto: los animatrónicos y Shadow Alfredo).
+                cfg.fuseExcludedZones = new[] { "Escenario", "Cuarto secreto", "Sala clausurada" };
                 EditorUtility.SetDirty(cfg);
                 result[i] = cfg;
             }

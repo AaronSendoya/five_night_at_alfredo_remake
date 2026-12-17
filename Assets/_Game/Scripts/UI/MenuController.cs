@@ -54,6 +54,9 @@ namespace Alfredo
             optionsPanel.SetActive(panel == optionsPanel);
             creditsPanel.SetActive(panel == creditsPanel);
             if (historyPanel != null) historyPanel.SetActive(panel == historyPanel);
+            // Los textos largos (Historia, Créditos) van en una lista desplazable: siempre se abren desde arriba.
+            if (panel != null)
+                foreach (var sr in panel.GetComponentsInChildren<ScrollRect>(true)) sr.verticalNormalizedPosition = 1f;
             Refresh();
         }
 

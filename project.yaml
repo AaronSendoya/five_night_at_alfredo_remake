@@ -1,0 +1,7 @@
+# Configuración de la skill team-narrative (Claude Code Game Studios).
+schema_version: 1
+modes:
+  review_mode: full
+  automation: collaborative
+team:
+  size: studio

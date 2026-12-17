@@ -1,0 +1,41 @@
+{
+  "_comment": "Audio overhaul (ElevenLabs). Prompts and asset mapping only; the API key is read from ELEVENLABS_API_KEY and never stored here.",
+  "models": {
+    "voice_design": "eleven_ttv_v4",
+    "tts": "eleven_v4",
+    "_verified": "2026-12-16 via ElevenLabs MCP model guide (the restricted key has no models_read)"
+  },
+  "voices": {
+    "alfredo": {
+      "seed": 41001,
+      "description": "Older American man in his sixties, a rich velvety baritone of a vintage pizza-parlor showman and bandleader. Warm and fatherly on the surface with a cold, patient menace underneath. Slow, grand, deliberate cadence, a faint rasp of age, very close to the microphone, intimate and controlled. Natural human performance, clean studio recording.",
+      "preview_text": "Hush now... the show is over. You were never supposed to leave. Smile for me. Forever. Every guard ends up on my stage."
+    },
+    "bongo": {
+      "seed": 41002,
+      "description": "Young adult American man, soft-spoken and breathy, a quiet laid-back guitarist's voice that whispers right into your ear. Gentle and dreamy with an unstable, obsessive edge and a slight tremble. Intimate close microphone, natural human performance, clean studio recording.",
+      "preview_text": "I heard every step you took. Shhh... the music starts now. No more running. Play with me. Your heartbeat was so... loud."
+    },
+    "matilda": {
+      "seed": 41003,
+      "description": "Middle-aged American woman, an overly cheerful diner cook and hostess. Bright sing-song hospitality with a manic, too-wide smile, quick bursts of excitement that snap into hungry, shrill intensity, sharp short breaths. Theatrical but believable, close microphone, clean studio recording.",
+      "preview_text": "You look... delicious! Dinner is served! And you are dinner! Stay! The kitchen never closes! I saved you a seat... at my table!"
+    },
+    "rufus": {
+      "seed": 41004,
+      "description": "Middle-aged man with a rough, gravelly West Country English pirate accent, a hoarse salt-worn throat and a sly predatory grin in the voice. Low growling consonants and quick hungry whispers. Menacing and grounded, close microphone, clean studio recording.",
+      "preview_text": "Ye can't hide in the dark. Ahoy... I found ye. Down into the deep with ye. Yer light can't save ye now."
+    },
+    "fausto": {
+      "seed": 41005,
+      "description": "Old man with a dry, decayed, breathy voice: a slow cold whisper with crackling vocal fry and a faint wet rasp. Every word deliberate and patient, intelligent and calm, like someone who has waited decades in the dark. Very close and intimate, natural human performance, clean studio recording.",
+      "preview_text": "I waited so long... for you. Every vent... leads back... to me. Hiding only makes me patient. Nobody leaves this place. Not you."
+    },
+    "guard": {
+      "seed": 41006,
+      "description": "Man in his late twenties, an ordinary American night-shift security guard. Tired and nervous, natural conversational voice with shaky breath and quiet, frightened delivery. Believable and understated, close microphone, clean studio recording.",
+      "preview_text": "Four nights... and I'm still alive. That banging again? It's coming from behind the stage. They're still not moving... for now."
+    }
+  },
+  "shadow_voice": "alfredo (Shadow Alfredo is Alfredo's shadow: same identity, whispered hollow delivery plus processing; saves a voice slot)"
+}
