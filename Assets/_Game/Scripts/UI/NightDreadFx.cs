@@ -29,7 +29,17 @@ namespace Alfredo
 
         static readonly string[] Whispers = { "TE VEO", "NO ESTÁS SOLO", "SIGO AQUÍ", "DETRÁS DE TI", "QUÉDATE" };
 
+        [Header("Fogonazo de una cara (el más llamativo: poco frecuente)")]
+        [Tooltip("Segundos mínimos entre dos fogonazos de cara")]
+        [SerializeField] Vector2 faceGap = new Vector2(80f, 130f);
+        [Tooltip("La cara de Fausto, aún menos: segundos mínimos entre dos fogonazos suyos")]
+        [SerializeField] float faustoFaceGap = 240f;
+
+        /// <summary>Hay un sobresalto visual en pantalla (Shadow Alfredo espera a que termine).</summary>
+        public static bool VisualBusy { get; private set; }
+
         Texture2D vignetteTex;
+        float nextFaceAt, nextFaustoFaceAt;
         AnimatronicBrain[] brains;
         float timer;
         int lastSound = -1;
@@ -46,7 +56,12 @@ namespace Alfredo
             BuildVignette();
             ClearAll();
             timer = Random.Range(eventGap.x, eventGap.y);
+            nextFaceAt = Time.time + Random.Range(faceGap.x, faceGap.y) * 0.5f;
+            nextFaustoFaceAt = Time.time + faustoFaceGap;
         }
+
+        /// <summary>Shadow Alfredo tiene la pantalla o está a punto de tenerla: ningún sobresalto visual ahora.</summary>
+        static bool ShadowNear => Time.time < ShadowFreddy.BusyUntil || ShadowFreddy.NextHauntAt - Time.time < 3f;
 
         void Update()
         {
@@ -71,7 +86,13 @@ namespace Alfredo
 
         IEnumerator Event()
         {
-            switch (Random.Range(0, 6))
+            int pick = Random.Range(0, 6);
+            // Con Shadow Alfredo en pantalla (o a punto de salir) solo suena algo: nada visual encima de su susto.
+            if (pick >= 2 && pick != 3 && ShadowNear) pick = 0;
+            // El fogonazo de una cara es el sobresalto más fuerte: como mucho uno cada 80-130 s.
+            if (pick == 4 && Time.time < nextFaceAt) pick = 2 + Random.Range(0, 2) * 3;   // parpadeo o texto en su lugar
+            VisualBusy = pick == 2 || pick == 4 || pick == 5;
+            switch (pick)
             {
                 case 0: case 1: PlayDreadSound(); break;   // el sonido es lo más frecuente
                 case 2: yield return Flicker(); break;
@@ -79,6 +100,7 @@ namespace Alfredo
                 case 4: yield return Subliminal(); break;
                 default: yield return Whisper(); break;
             }
+            VisualBusy = false;
             running = null;
         }
 
@@ -105,7 +127,16 @@ namespace Alfredo
 
         IEnumerator Subliminal()
         {
+            nextFaceAt = Time.time + Random.Range(faceGap.x, faceGap.y);
             var b = brains != null && brains.Length > 0 ? brains[Random.Range(0, brains.Length)] : null;
+            // Fausto sale mucho menos que los demás: si no le toca, se elige otra cara.
+            if (b != null && b.Id == AnimatronicId.Fausto && Time.time < nextFaustoFaceAt)
+                for (int k = 0, o = Random.Range(0, brains.Length); k < brains.Length; k++)
+                {
+                    var other = brains[(o + k) % brains.Length];
+                    if (other != null && other.Id != AnimatronicId.Fausto) { b = other; break; }
+                }
+            if (b != null && b.Id == AnimatronicId.Fausto) nextFaustoFaceAt = Time.time + faustoFaceGap;
             if (b == null) yield break;
             var frames = b.JumpscareFrames;
             var s = frames != null && frames.Length > 0 && frames[0] != null ? frames[0] : b.JumpscareSprite;
@@ -135,6 +166,7 @@ namespace Alfredo
 
         void StopEvent()
         {
+            VisualBusy = false;
             if (running != null) { StopCoroutine(running); running = null; }
             ClearAll();
         }
@@ -163,6 +195,7 @@ namespace Alfredo
 
         void OnDestroy()
         {
+            VisualBusy = false;
             if (vignetteTex != null) Destroy(vignetteTex);
         }
     }

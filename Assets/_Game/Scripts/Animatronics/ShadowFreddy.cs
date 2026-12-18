@@ -11,6 +11,11 @@ namespace Alfredo
     public class ShadowFreddy : MonoBehaviour
     {
         public static bool IsActive { get; private set; }
+        /// <summary>Hasta cuándo ocupa la pantalla su susto (imagen y frase), con un margen: los sobresaltos de
+        /// ambiente (NightDreadFx) esperan a que termine para no pisarse con él.</summary>
+        public static float BusyUntil { get; private set; }
+        /// <summary>Cuándo toca su próximo susto (Time.time); infinito si está dormido.</summary>
+        public static float NextHauntAt { get; private set; } = float.PositiveInfinity;
 
         [SerializeField] SpriteRenderer body;
         [SerializeField] Light2D eyes;
@@ -25,7 +30,7 @@ namespace Alfredo
         float timer;
         int lastLine = -1;
 
-        void OnDestroy() => IsActive = false;
+        void OnDestroy() { IsActive = false; BusyUntil = 0f; NextHauntAt = float.PositiveInfinity; }
 
         void Start()
         {
@@ -47,10 +52,13 @@ namespace Alfredo
             }
             if (eyes != null) eyes.intensity = IsActive ? 0.8f + Mathf.Sin(Time.time * 3f) * 0.3f : 0f;
             if (body != null) body.color = IsActive && Random.value < 0.03f ? new Color(1f, 1f, 1f, 0.4f) : Color.white;
-            if (!IsActive) return;
+            if (!IsActive) { NextHauntAt = float.PositiveInfinity; return; }
 
             timer -= Time.deltaTime;
+            NextHauntAt = Time.time + Mathf.Max(0f, timer);
             if (timer > 0f) return;
+            // Si justo hay un sobresalto de ambiente en pantalla, espera un momento: nunca salen a la vez.
+            if (NightDreadFx.VisualBusy) { timer = 1.5f; return; }
             timer = Random.Range(intervalSeconds.x, intervalSeconds.y);
             Haunt();
         }
@@ -65,7 +73,9 @@ namespace Alfredo
             AudioClip voice = voices != null && i < voices.Length ? voices[i] : null;
             if (screamSound != null) AudioManager.PlayClip(screamSound, 0.8f);
             if (voice != null) AudioManager.PlayClip(voice, 1f);
-            if (view != null) view.Show(s, lines[i], voice != null ? voice.length : 4f);
+            float seconds = voice != null ? voice.length : 4f;
+            BusyUntil = Time.time + seconds + 3f;
+            if (view != null) view.Show(s, lines[i], seconds);
         }
     }
 }

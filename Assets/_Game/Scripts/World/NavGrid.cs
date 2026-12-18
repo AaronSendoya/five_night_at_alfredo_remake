@@ -127,6 +127,16 @@ namespace Alfredo
             return WorldToCell(p, out int x, out int y) && walkable[y * widthCells + x];
         }
 
+        /// <summary>Centro de la celda transitable más cercana a p (hasta maxRadius celdas).</summary>
+        public bool SnapToWalkable(Vector2 p, int maxRadius, out Vector2 snapped)
+        {
+            EnsureBuilt();
+            snapped = p;
+            if (!NearestWalkable(p, maxRadius, out int x, out int y)) return false;
+            snapped = IsWalkableCell(x, y) && WorldToCell(p, out int px, out int py) && px == x && py == y ? p : CellCenter(x, y);
+            return true;
+        }
+
         bool NearestWalkable(Vector2 p, int maxRadius, out int cx, out int cy)
         {
             WorldToCell(p, out cx, out cy);

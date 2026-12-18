@@ -216,6 +216,7 @@ namespace Alfredo
             }
             Think(dt);
             motor.Tick(dt);
+            Watchdog(dt);
 
             Vector2 toPlayer = player.Position - motor.Position;
             motor.SetAttack(CanCatch && IsHunting && !player.IsUndetectable && toPlayer.magnitude <= catchRadius * 2.2f, toPlayer);
@@ -226,6 +227,36 @@ namespace Alfredo
 
         float holdOffUntil;
         public bool IsHeldOff => Time.time < holdOffUntil;
+
+        // ---------- Rescate de atascos ----------
+        Vector2 stillFrom;
+        float stillTime, lastUnstick = -99f;
+
+        /// <summary>
+        /// Red de seguridad: si quiere ir a algún sitio (navega) pero lleva 6 s sin moverse, se recoloca en la
+        /// cuadrícula y retoma su rutina. Si vuelve a pasar enseguida y el jugador está lejos, vuelve a su sitio.
+        /// </summary>
+        void Watchdog(float dt)
+        {
+            if ((motor.Position - stillFrom).sqrMagnitude > 0.25f) { stillFrom = motor.Position; stillTime = 0f; return; }
+            stillTime += dt;
+            bool wantsToMove = Time.time - navTime < 0.6f;
+            if (stillTime < 6f || !wantsToMove) return;
+            stillTime = 0f;
+            bool again = Time.time - lastUnstick < 20f;
+            lastUnstick = Time.time;
+            motor.Stop();
+            motor.UnstickToGrid();
+            EndHunt();
+            roamTarget = null; director?.ClearRoam(this);
+            hadPath = false; idleTimer = 0f; repathTimer = 0f; zoneTimer = 0f;
+            if (again && Vector2.Distance(motor.Position, player.Position) > 14f) { motor.TeleportTo(home); motor.Face(Facing.Down); }
+            stillFrom = motor.Position;
+            OnUnstuck();
+        }
+
+        /// <summary>Para que cada animatrónico limpie su propio estado tras un rescate de atasco.</summary>
+        protected virtual void OnUnstuck() { }
 
         /// <summary>
         /// El jugador acaba de entrar por una puerta cerca de este animatrónico: durante 'seconds' no ataca

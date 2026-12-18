@@ -134,7 +134,7 @@ Recomiendo bajar **puntos**. Un 2 % relativo (0,206) no se distingue a simple vi
 | 1 | 0,00-0,10 | El haz de la linterna parpadea 2 veces (solo en la imagen) | — |
 | 2 | 0,10-0,35 | f0-f1: en el negro, una mancha de arrastre lo cruza de izquierda a derecha | `chirrido` = pasos rápidos |
 | 3 | 0,35-0,55 | f2: negro con solo los ojos en el borde derecho | Silencio |
-| 4 | 0,55-0,75 | f3-f4: entra bajo y en diagonal desde abajo a la derecha, con el garfio por delante | `golpe` + `grito` en 0,55 |
+| 4 | 0,55-0,75 | f3-f4: entra bajo y en diagonal desde abajo a la derecha, con el **farol de barco apagado** por delante (cambio aprobado: sin parche ni garfio) | `golpe` + `grito` en 0,55 |
 | 5 | 0,75-2,20 | f5-f6: espasmo | Frase |
 
 Lo distintivo de Rufus es la entrada lateral a ras de suelo. No es una carrera por un pasillo, para no evocar otra obra.
@@ -144,7 +144,7 @@ Lo distintivo de Rufus es la entrada lateral a ras de suelo. No es una carrera p
 | Plano | t (s) | Imagen | Sonido |
 |---|---|---|---|
 | 1 | 0,00-0,15 | La cámara **no** se lanza: funde a negro | Silencio total |
-| 2 | 0,15-0,75 | f0: una mano dorada con la palma arriba entra desde abajo y se queda quieta | Silencio |
+| 2 | 0,15-0,75 | f0: una mano con **guante blanco** y la palma arriba entra desde abajo y se queda quieta (puño latón del traje) | Silencio |
 | 3 | 0,75-0,90 | f1-f2: la mano del guardia entra desde la izquierda y la de Fausto se cierra sobre su muñeca | `golpe` en 0,75 |
 | 4 | 0,90-1,10 | f3: tirón; el cuadro salta hacia arriba y aparece su cara, quieta y sonriente, con los ojos encendidos | `chirrido` en 0,90 |
 | 5 | 1,10-2,40 | f4-f5: la cara se acerca en dos saltos de píxel entero | `grito` en 1,10; frase |

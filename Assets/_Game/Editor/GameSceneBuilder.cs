@@ -406,6 +406,7 @@ namespace Alfredo.EditorTools
             ArcadeSoundsBuilder.Build(props, map);
             MaintenanceEmergencyBuilder.Build(lights, map);
             EntranceBuilder.Build(props, lights, map);   // Sala de entrada: puerta cerrada, easter eggs y luz de luna
+            FragmentBuilder.Build(props, map);           // F11-F25: recortes de periódico pegados en las paredes de cada sala
             AmbienceBuilder.Build(mapRoot, map, poweredLights);   // decorados y luces decorativas (mismo registro de luces)
             BuilderUtil.SetRefs(lighting, "poweredLights", poweredLights.ToArray());
 
@@ -417,14 +418,19 @@ namespace Alfredo.EditorTools
             // Cortina: centro y ancho medidos sobre el hueco real del fondo de la oficina (px del mapa original).
             // Orientación: ambas puertas están arriba en la oficina, así que llevan a la parte de ABAJO
             // de la sala siguiente (izquierda -> Arcade, derecha -> Comedor, como en el minimapa).
-            BuildOfficeDoor("Puerta al arcade", doorsRoot, warpByGm, new Vector2(800f, 416f), new Vector2(1280f, 3168f), 941.7f, 240f, 1151.5f);
-            BuildOfficeDoor("Puerta al comedor", doorsRoot, warpByGm, new Vector2(2336f, 416f), new Vector2(4354f, 1472f), 2470.5f, 240f, 2680f);
+            var arcadeDoor = BuildOfficeDoor("Puerta al arcade", doorsRoot, warpByGm, new Vector2(800f, 416f), new Vector2(1280f, 3168f), 941.7f, 240f, 1151.5f,
+                "sp_puerta_lejos_arcade", Rect.MinMaxRect(1256f, 3160f, 1555f, 3208f));
+            var diningDoor = BuildOfficeDoor("Puerta al comedor", doorsRoot, warpByGm, new Vector2(2336f, 416f), new Vector2(4354f, 1472f), 2470.5f, 240f, 2680f,
+                "sp_puerta_lejos_comedor", Rect.MinMaxRect(4354f, 1417f, 4607f, 1552f));
 
             // ---------- Puerta nueva: Comedor <-> Escenario (sin carteles) ----------
             BuildSideDoor("Puerta Comedor-Escenario", doorsRoot, warps, new Vector2(3086f, 1250f),
                 new Rect(3070f / 32f, -1330f / 32f, 65f / 32f, 160f / 32f), Gm(2700f, 4480f), Facing.Left);
             BuildSideDoor("Puerta Escenario-Comedor", doorsRoot, warps, new Vector2(2814f, 4470f),
                 new Rect(2770f / 32f, -4560f / 32f, 60f / 32f, 180f / 32f), Gm(3200f, 1260f), Facing.Right);
+
+            // ---------- Huecos de puerta con la sala del otro lado en vivo (solo visual) ----------
+            DoorPortalBuilder.Build(mapRoot, warpByGm, arcadeDoor, diningDoor);
 
             // Plantilla de fusible para el generador (desactivada).
             var template = CreateFusePickup("Plantilla de fusible", pickups, Vector2.zero);
@@ -483,12 +489,12 @@ namespace Alfredo.EditorTools
             BuilderUtil.SetRef(shadow, "body", shadowSr);
             BuilderUtil.SetRef(shadow, "eyes", shadowEyes);
             BuilderUtil.SetRefs(shadow, "screamers", new Object[] { BuilderUtil.UiSprite("screamer_shadow_1"), BuilderUtil.UiSprite("screamer_shadow_2"), BuilderUtil.UiSprite("screamer_shadow_3") });
-            var voices = new Object[4];
-            for (int i = 0; i < 4; i++) voices[i] = Audio($"voz_shadow_{i + 1}");
+            var voices = new Object[5];
+            for (int i = 0; i < 5; i++) voices[i] = Audio($"voz_shadow_{i + 1}");   // frases en español (voces.md, vo.shadow.01-05)
             BuilderUtil.SetRefs(shadow, "voices", voices);
             BuilderUtil.SetValue(shadow, "lines", p =>
             {
-                string[] l = { "You will not be spared. You will not be saved.", "I am your wickedness made flesh.", "I am here to claim what is left of you.", "I will vomit you back to relive your horror." };
+                string[] l = { "¡Bienvenidos, amiguitos! Pasen, pasen... ¡la fiesta está por empezar!", "¡Todos cierren los ojos! Y nadie los abre hasta que yo diga...", "Uno... dos... tres... ¡Escóndanse bien, que ya voy!", "¿Y dónde se metió nuestro amiguito? ¡Un aplauso bien fuerte para que salga!", "¡Nadie se va antes de la hora! Los papás pasan por ustedes a las seis." };
                 p.arraySize = l.Length;
                 for (int i = 0; i < l.Length; i++) p.GetArrayElementAtIndex(i).stringValue = l[i];
             });
@@ -534,6 +540,10 @@ namespace Alfredo.EditorTools
             BuilderUtil.SetRef(gm, "playerSpawn", spawn);
             BuilderUtil.SetRef(gm, "night5Cinematic", BuildNight5Cinematic(cam, zoneCam, lighting, globalLight, doorPatch, fausto, player));
             BuilderUtil.SetRef(gm, "introCinematic", BuildIntroCinematic(cam, zoneCam, lighting, globalLight, player));
+            BuilderUtil.SetRef(gm, "endingCinematic", BuildEndingCinematic(cam, zoneCam, lighting, globalLight, fausto, player));
+            // Avisos breves de historia en el HUD (noches 4 y 5).
+            var narrativeHud = new GameObject("Avisos de historia").AddComponent<NarrativeHud>();
+            BuilderUtil.SetRef(narrativeHud, "player", player);
             // Sonido del susto en capas: golpe grave + chillido mecánico (generados en Audio/).
             BuilderUtil.SetRef(gm, "impactClip", Audio("susto_golpe"));
             BuilderUtil.SetRef(gm, "screechClip", Audio("susto_chirrido"));
@@ -557,7 +567,8 @@ namespace Alfredo.EditorTools
         const float PlateCenterGm = 324f;
 
         /// <summary>Cortina metálica que rellena el hueco de la puerta y placa en la pared, junto a ella.</summary>
-        static void BuildOfficeDoor(string name, Transform parent, Dictionary<Vector2, Warp> warpByGm, Vector2 insideGm, Vector2 outsideGm, float centerXGm, float widthGm, float plateXGm)
+        static OfficeDoor BuildOfficeDoor(string name, Transform parent, Dictionary<Vector2, Warp> warpByGm, Vector2 insideGm, Vector2 outsideGm, float centerXGm, float widthGm, float plateXGm,
+            string farSpriteName, Rect farGapGm)
         {
             var root = BuilderUtil.Child(name, parent);
             var pivot = BuilderUtil.Child("Cortina", root.transform);
@@ -606,6 +617,29 @@ namespace Alfredo.EditorTools
             var plate = plateGo.AddComponent<DoorPlate>();
             BuilderUtil.SetRef(plate, "door", door);
             BuilderUtil.SetValue(plate, "radius", p => p.floatValue = 4f);
+
+            // La misma cortina vista desde la sala de enfrente (puerta de abajo del Arcade o del Comedor): baja sobre
+            // el umbral a la vez que la de la oficina. Solo visual: el paso ya se cierra desde OfficeDoor.
+            // Llena exactamente el vano pintado en el muro de abajo (medido sobre el fondo: px del mapa, y hacia
+            // abajo), con un sprite hecho a su medida (mismas lamas y franja que la de la oficina, sin estirarlas).
+            if (outside != null)
+            {
+                var far = BuilderUtil.Child("Cortina (lado de enfrente)", root.transform);
+                far.transform.position = new Vector3(farGapGm.center.x / 32f, -farGapGm.yMax / 32f, 0f);   // pie, en el umbral
+                var farPivot = BuilderUtil.Child("Cortina", far.transform, new Vector3(0f, farGapGm.height / 32f, 0f));
+                var farSprite = BuilderUtil.Child("Sprite", farPivot.transform, new Vector3(0f, -farGapGm.height / 32f / 2f, 0f));
+                var fs = BuilderUtil.First(farSpriteName);
+                if (fs != null)
+                {
+                    Vector2 size = fs.bounds.size;
+                    farSprite.transform.localScale = new Vector3(farGapGm.width / 32f / size.x, farGapGm.height / 32f / size.y, 1f);
+                }
+                BuilderUtil.AddSprite(farSprite, fs);
+                // Está en el muro de abajo, delante de todo lo que hay en la sala (orden por altura desde el umbral).
+                far.AddComponent<YSort>();
+                BuilderUtil.SetRef(door, "farShutter", farPivot.transform);
+            }
+            return door;
         }
 
         /// <summary>Puerta de madera en una pared lateral (sprite 44x160 px a escala 1:1) y su paso hacia la otra sala.</summary>
@@ -714,7 +748,7 @@ namespace Alfredo.EditorTools
         /// </summary>
         static Night5Cinematic BuildNight5Cinematic(Camera cam, ZoneCamera zoneCam, LightingController lighting, Light2D globalLight, GameObject doorPatch, FaustoBrain fausto, PlayerController player)
         {
-            var root = new GameObject("Corto noche 4");
+            var root = new GameObject("Corto noche 5");
             var cine = root.AddComponent<Night5Cinematic>();
             WireCinematicBase(cine, root, cam, zoneCam, lighting, globalLight, player);
             // Luz tenue y lateral sobre Fausto, al fondo de la sala (el corto la coloca).
@@ -740,6 +774,36 @@ namespace Alfredo.EditorTools
             // Voz del guardia (cine_guardia_1..N) con sus subtítulos (una línea por clip en cine_guardia.txt).
             // Subtítulos: los de Audio/v2/ si existen; si no, los originales.
             WireGuardLines(cine, "cine_guardia");
+            return cine;
+        }
+
+        /// <summary>
+        /// Corto final (noche 6, después del cheque): rama principal «Seis noches» o alternativa «Te encontré»
+        /// según los fragmentos ★ (la elige GameManager). Reutiliza a Fausto del mapa, como el corto de la noche 5.
+        /// </summary>
+        static EndingCinematic BuildEndingCinematic(Camera cam, ZoneCamera zoneCam, LightingController lighting, Light2D globalLight, FaustoBrain fausto, PlayerController player)
+        {
+            var root = new GameObject("Corto final");
+            var cine = root.AddComponent<EndingCinematic>();
+            WireCinematicBase(cine, root, cam, zoneCam, lighting, globalLight, player);
+            // Franja de sol de la puerta WELCOME (el corto la coloca y la enciende).
+            var lamp = NewLight("Sol de la puerta (corto)", root.transform, Light2D.LightType.Point, 0f, new Color(1f, 0.9f, 0.7f));
+            lamp.pointLightOuterRadius = 11f; lamp.pointLightInnerRadius = 1f; lamp.falloffIntensity = 0.6f;
+            lamp.enabled = false;
+            BuilderUtil.SetRef(cine, "lamp", lamp);
+            BuilderUtil.SetRef(cine, "fausto", fausto != null ? fausto.transform : null);
+            BuilderUtil.SetRef(cine, "dawnAmbience", Audio("amanecer_ambiente"));
+            BuilderUtil.SetRef(cine, "neonHum", Audio("corto_neon"));
+            BuilderUtil.SetRef(cine, "musicBox", Audio("pavor_caja_musica"));
+            BuilderUtil.SetRef(cine, "lockClick", Audio("cine_final_cerradura"));
+            BuilderUtil.SetRef(cine, "doorClose", Audio("entrada_puerta_cerrada"));
+            BuilderUtil.SetRef(cine, "doorOpen", Audio("corto_puerta_entrada"));
+            BuilderUtil.SetRef(cine, "breath", Audio("respiracion_cansada"));
+            BuilderUtil.SetRef(cine, "phoneCall", Audio("Llamadas/llamada_noche2"));
+            BuilderUtil.SetRefs(cine, "keyHalves", BuilderUtil.Frames("sp_llave_mitad"));
+            BuilderUtil.SetRef(cine, "epilogueDrawing", BuilderUtil.First("sp_epilogo_dibujo"));
+            // Voz del guardia: cine_final_guardia_1..3 (principal, alternativa, alternativa) con sus subtítulos.
+            WireGuardLines(cine, "cine_final_guardia");
             return cine;
         }
 
@@ -823,8 +887,11 @@ namespace Alfredo.EditorTools
             BuilderUtil.SetRef(cine, "streetLampB", lampB);
             BuilderUtil.SetRef(cine, "exterior", BuilderUtil.First("sp_corto_exterior"));
             BuilderUtil.SetRefs(cine, "signLetters", BuilderUtil.Frames("sp_corto_letrero"));
+            // Retratos originales de las cuatro cabezas, en el orden de encendido del letrero.
             BuilderUtil.SetRefs(cine, "signFaces", BuilderUtil.Frames("sp_corto_caras"));
-            BuilderUtil.SetRef(cine, "windowFigure", BuilderUtil.First("sp_corto_ventana"));
+            BuilderUtil.SetRefs(cine, "wheelFrames", BuilderUtil.Frames("sp_corto_rueda"));
+            // La fachada no tiene ventanas (como la sala de entrada): la silueta se asoma tras el cristal de la puerta.
+            BuilderUtil.SetRef(cine, "windowFigure", BuilderUtil.First("sp_corto_puerta_silueta"));
             BuilderUtil.SetRef(cine, "sky", BuilderUtil.First("sp_corto_cielo"));
             BuilderUtil.SetRef(cine, "houses", BuilderUtil.First("sp_corto_casas"));
             BuilderUtil.SetRef(cine, "street", BuilderUtil.First("sp_corto_calle"));
@@ -973,6 +1040,10 @@ namespace Alfredo.EditorTools
             BuilderUtil.SetValue(g, "frames", p => { p.arraySize = names.Count; for (int i = 0; i < names.Count; i++) p.GetArrayElementAtIndex(i).stringValue = names[i]; });
             BuilderUtil.SetValue(g, "eyeA", p => { p.arraySize = a.Count; for (int i = 0; i < a.Count; i++) p.GetArrayElementAtIndex(i).vector2Value = a[i]; });
             BuilderUtil.SetValue(g, "eyeB", p => { p.arraySize = b.Count; for (int i = 0; i < b.Count; i++) p.GetArrayElementAtIndex(i).vector2Value = b[i]; });
+            // Capas de luz sacadas del propio dibujo de cada cuadro (forma del ojo y luz sobre la cara).
+            var baked = EyeMaskBaker.Bake(prefix, names, a, b, color);
+            BuilderUtil.SetValue(g, "emission", p => { p.arraySize = names.Count; for (int i = 0; i < names.Count; i++) p.GetArrayElementAtIndex(i).objectReferenceValue = baked.emission[i]; });
+            BuilderUtil.SetValue(g, "halo", p => { p.arraySize = names.Count; for (int i = 0; i < names.Count; i++) p.GetArrayElementAtIndex(i).objectReferenceValue = baked.halo[i]; });
             return g;
         }
 

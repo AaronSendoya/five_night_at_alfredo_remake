@@ -16,6 +16,8 @@ namespace Alfredo
         [SerializeField] Warp insideWarp;
         [SerializeField] Warp outsideWarp;
         [SerializeField] Transform shutter;
+        [Tooltip("La misma cortina vista desde la sala de enfrente (puerta de abajo): solo visual, para el jugador y las cámaras")]
+        [SerializeField] Transform farShutter;
         [SerializeField] SpriteRenderer plateRenderer;
         [SerializeField] Sprite plateClosed;
         [SerializeField] Sprite plateOpen;
@@ -28,7 +30,11 @@ namespace Alfredo
         PlayerController player;
 
         public bool IsClosed { get; private set; }
+        /// <summary>Cuánto está bajada la cortina (0 abierta, 1 cerrada), con la animación.</summary>
+        public float ShutterShown => shown;
         public string DoorName => doorName;
+        /// <summary>La cortina vista desde la sala de enfrente (solo visual); los huecos en vivo no la dibujan.</summary>
+        public Transform FarShutter => farShutter;
 
         public static int ClosedCount
         {
@@ -96,8 +102,19 @@ namespace Alfredo
 
         void UpdateShutter()
         {
-            if (shutter == null) return;
-            shutter.localScale = new Vector3(1f, Mathf.Max(0.02f, shown), 1f);
+            // La escala mínima anterior dejaba una lama de unos pocos píxeles al quedar abierta.
+            bool visible = shown > 0.001f;
+            if (shutter != null)
+            {
+                if (shutter.gameObject.activeSelf != visible) shutter.gameObject.SetActive(visible);
+                shutter.localScale = new Vector3(1f, shown, 1f);
+            }
+            if (farShutter != null)
+            {
+                // Del otro lado no hay muro dibujado donde quede enrollada: abierta del todo, no se ve.
+                if (farShutter.gameObject.activeSelf != visible) farShutter.gameObject.SetActive(visible);
+                farShutter.localScale = new Vector3(1f, shown, 1f);
+            }
         }
 
         void Update()

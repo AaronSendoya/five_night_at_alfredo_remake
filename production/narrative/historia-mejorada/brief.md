@@ -3,6 +3,7 @@
 **Estado:** PROPUESTA para aprobación del director creativo. Nada se implementa hasta que se apruebe.
 **Autor:** narrative-director · **Fecha:** 2026-12-17
 **Destinatarios:** world-builder, writer, art-director, level-designer, localization-lead.
+**Decisiones posteriores aprobadas:** personajes con cambio mínimo de accesorio o color (ver `character-differentiation.md`); iluminación en puntos (Cuarto secreto 0,19; Mantenimiento 0,175); el letrero conserva su texto actual; el tutorial va después de la intro de la noche 1; la foto de la oficina se raya desde la noche 5.
 **Idioma:** todo el texto de juego, en español. Los textos entre «» son borradores de intención: el writer los pule.
 
 ---
@@ -22,7 +23,7 @@
 |---|---|---|
 | 1 | La fiesta que no terminó | Todo lo que hacen los animatrónicos es un papel del mismo juego. |
 | 2 | Notar es el acto | El verbo "Inspeccionar" es el verbo narrativo. El mal es el silencio: «nadie lo va a notar». |
-| 3 | Culpa pequeña, pérdida grande | Sin villano con rostro ni gore: da miedo lo que falta (cinta, tablas, el gorrito aplastado). |
+| 3 | Culpa pequeña, pérdida grande | Sin villano con rostro ni gore: da miedo lo que falta (cinta, tablas, el gorrito aplastado). Única excepción aprobada: el game over «Ahora eran cinco», sin sangre y con opción de ocultar la imagen. |
 | 4 | Verdad por fragmentos | Ningún texto contesta «¿qué pasó?». |
 
 **Tono:** calidez de cumpleaños, frío administrativo, ternura herida. Terror por ausencia y sugerencia.
@@ -39,7 +40,7 @@
 | N2 | "Hoy más activos, es normal... creo". Las cámaras ayudan pero gastan luz. Si ríe Alfredo, escóndete. Guitarra de Bongo fuerte = cerca. A Matilda le gusta el panel: si está en Mantenimiento, espera. Promete llamar mañana. |
 | N3 | "Yo no duré tanto en tu puesto". Esta mañana el panel estaba abierto; no tiene la llave y "nadie la tiene". Con la luz apagada, alumbra a Rufus: huye. En las fotos viejas hay cinco animatrónicos, aquí cuatro; "nadie me ha sabido explicar eso". Lleva días oyendo golpes tras el escenario; se queda a revisar, una puerta "estaba cerrada" y la llamada se corta en «¡Agh—». |
 
-**Restricciones que impone el audio:** (1) el guardia preguntó por los cinco y nadie respondió (los dueños callan); (2) alguien con llave entra de día; (3) la puerta que "estaba cerrada" aparece abierta; (4) él no es parte de la historia del niño: es solo el primero en notar; (5) el actor no recibe texto nuevo.
+**Restricciones que impone el audio:** (1) el guardia preguntó por los cinco y nadie respondió (los dueños callan); (2) alguien con llave entra de día; (3) la llamada 3 se grabó antes del tercer turno del jugador (entre el amanecer de la noche 2 y el inicio de la 3) y la puerta que "estaba cerrada" es una que él había dejado cerrada y encontró abierta, sin precisar cuál; (4) él no es parte de la historia del niño: es solo el primero en notar; (5) el actor no recibe texto nuevo.
 
 ### 2.2 Respuestas verdaderas
 
@@ -50,7 +51,7 @@
 | Shadow Alfredo | El **registro de la fiesta** que la IA compartida reproduce cuando falta energía (2 fusibles o menos). Nunca atrapa porque es una repetición, no un cuerpo. Sus "imágenes" son lo que la casa recuerda de esa noche. |
 | Alfredo, Matilda, Bongo, Rufus | Comparten esa IA y repiten el juego. Alfredo cuenta y busca; Bongo marca frío/caliente; Matilda y Rufus apagan la luz; "meter en un traje" es **volver a esconder** a quien encuentran, así que el juego no acaba solo. |
 | Los dueños | Callaron. Vieron el traje y no lo abrieron ("dañaría los motores" fue la excusa). Borraron a Fausto y tapiaron la sala. Uno sigue viniendo **de día** (abre el panel, vuelve a clavar las tablas, paga el cheque). Nunca se muestra. |
-| Guardia anterior | Fue el primero en años en **notar**. Abrió la puerta del cuarto secreto al final de la noche 3 y lo "encontró" Alfredo. Su suerte queda abierta. |
+| Guardia anterior | Fue el primero en años en **notar**. Antes del tercer turno del jugador se quedó a revisar, encontró abierta una puerta que "estaba cerrada" y lo "encontró" Alfredo. Dónde ocurrió y quién la abrió quedan ambiguos a propósito; su suerte queda abierta. |
 | El jugador | Era quien contaba. Espió, vio a Fausto llevarse al niño de la mano, dijo "ya voy" y no fue. Calló para no confesar la trampa. Volvió al ver el anuncio, sin saber del todo por qué. La casa lo reconoce. |
 | 6:00 AM y las puertas | Es la hora de la recogida, la regla más vieja de la fiesta: la casa no deja salir a los invitados antes. |
 
@@ -89,11 +90,11 @@ Las mecánicas de cada noche no cambian. NightLore: «R» = texto actual; «T» 
 
 - **Intro (5 beats, los existentes):** (1) llegada de noche; (2) el letrero, «Sigue igual que cuando era niño»; (3) «Mírenlos... todos juntos»; (4) «¿Me... estaban mirando?»; (5) «Solo son seis horas» y la puerta WELCOME se cierra con llave. *Retoque:* un conteo infantil lejano (≤2 s) tras el beat 4 y una **marca vacía** en el suelo del escenario. *Revela:* nada.
 - **Noche 4 (los beats existentes + 2 rótulos):** (0) rótulo «Al final de la tercera noche»; (1) oficina y golpe lejano; (2) arcade en silencio; (3) escenario, «En las fotos viejas eran cinco»; (4) cuarto secreto y Shadow; (5) la puerta tapiada estalla; (6) traje dorado inmóvil, ojos; (7) huida, «No, no, no, no...»; (8) silueta final y rótulo «Por la mañana, las tablas estaban otra vez en su sitio». *Revela:* existe un quinto y se asoma. *Calla:* qué es.
-- **Final (7 beats; la ruta la decide el level-designer):** (1) 6:00, la oficina se abre y entra luz; (2) cruza el escenario: cuatro figuras quietas y una marca vacía; (3) en la entrada pasa junto a la mesa de cumpleaños; (4) llega a la puerta WELCOME, con la llave partida sobre la caja registradora; (5) Fausto aparece junto a la puerta, con la mano extendida como anfitrión; (6) **bifurcación por bandera**; (7) cierre.
+- **Final (7 beats; la ruta la decide el level-designer):** (1) 6:00, la oficina se abre y entra luz; (2) cruza el escenario: cuatro figuras quietas y una marca vacía; (3) en la entrada pasa junto a la mesa de cumpleaños; (4) llega a la puerta WELCOME, con una sola mitad de la llave sobre la caja registradora (la otra la tiene Fausto); (5) Fausto aparece junto a la puerta, con la mano extendida como anfitrión; (6) **bifurcación por bandera**; (7) cierre.
   - *Principal:* el guardia no se vuelve, dice «Solo fueron seis noches...» (eco de «solo son seis horas»), sale al sol y la mano de Fausto baja.
-  - *Alternativo:* se vuelve y dice «Perdón por tardar... Te encontré.» Las dos mitades de la llave quedan juntas, la puerta se abre sola, los ojos de Fausto se apagan despacio (sin fogonazo) y el neón del letrero se apaga.
+  - *Alternativo:* se vuelve y dice «Perdón por tardar... Te encontré.» Solo aquí las dos mitades de la llave quedan juntas sobre la caja (sin mano visible), la puerta se abre sola, los ojos de Fausto se apagan despacio (sin fogonazo) y el neón del letrero se apaga.
   - *Revela:* la mano extendida (es un anfitrión). *Calla:* qué hay dentro.
-- **Epílogo:** *Principal:* se reutiliza `NewspaperIntro` (el mismo anuncio de personal): el ciclo empieza otra vez. *Alternativo:* una imagen fija en pixel art, el dibujo de la entrada **con la cinta despegada** (conejo dorado, dos niños de la mano, una figura pequeña fuera de la puerta) y el rótulo «Alguien lo notó.» (eco de «nadie lo va a notar»). Opcional (pregunta 4): el teléfono suena en la oficina vacía con un clip ya grabado del guardia anterior.
+- **Epílogo:** *Principal:* se reutiliza `NewspaperIntro` (el mismo anuncio de personal): el ciclo empieza otra vez. *Alternativo:* una imagen fija en pixel art, el dibujo de la entrada **con la cinta despegada** (tres figuras: el conejo dorado, un niño de la mano y una figura pequeña que se tapa la cara y mira desde otra puerta, como en F25) y el rótulo «Alguien lo notó.» (eco de «nadie lo va a notar»). Opcional (pregunta 4): el teléfono suena en la oficina vacía con un clip ya grabado del guardia anterior.
 
 ---
 

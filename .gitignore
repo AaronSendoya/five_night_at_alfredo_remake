@@ -67,3 +67,6 @@ __pycache__/
 /Capturas/
 *.bak
 *.orig
+
+# Referencia conceptual de terceros (solo uso interno, no publicar)
+/design/reference/mural_heads.png

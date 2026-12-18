@@ -31,6 +31,8 @@ namespace Alfredo
         [SerializeField] IntroCinematic introCinematic;
         [Tooltip("Cheque de pago al terminar la noche 6")]
         [SerializeField] PaycheckScreen paycheck;
+        [Tooltip("Corto final tras el cheque: rama principal o alternativa según los fragmentos ★ encontrados")]
+        [SerializeField] EndingCinematic endingCinematic;
 
         [SerializeField] int startingLives = 3;
         [SerializeField] float introSeconds = 4.5f;
@@ -96,8 +98,29 @@ namespace Alfredo
             zoneCamera.Snap();
             ControlLayout.ApplySaved();   // botones de acción como los dejó el jugador
 
-            if (Night.night == 1 && !SaveSystem.TutorialSeen) SetState(GameState.Tutorial);
+            bool retry = GameSession.Retry;
+            GameSession.Retry = false;
+            if (Night.night == 1) StartCoroutine(NightOneOpening(retry));
             else StartCoroutine(IntroRoutine());
+        }
+
+        /// <summary>
+        /// Noche 1 (matriz aprobada en G0): periódico → corto de llegada (se puede saltar) → tutorial (solo si no se
+        /// ha visto) → panel de la noche → juego. Al reintentar tras un game over se va directo al panel.
+        /// </summary>
+        IEnumerator NightOneOpening(bool retry)
+        {
+            if (!retry)
+            {
+                yield return NewspaperIntro.Play();
+                if (introCinematic != null)
+                {
+                    SetState(GameState.Cinematic);
+                    yield return introCinematic.Play();
+                }
+            }
+            if (!SaveSystem.TutorialSeen) { SetState(GameState.Tutorial); yield break; }   // FinishTutorial sigue al panel
+            yield return IntroRoutine();
         }
 
         public void FinishTutorial()
@@ -107,23 +130,12 @@ namespace Alfredo
             StartCoroutine(IntroRoutine());
         }
 
-        /// <summary>Noche que empieza con el cortometraje del guardia (antes era la 5).</summary>
-        const int CinematicNight = 4;
+        /// <summary>Noche que empieza con el cortometraje del guardia: la 5, la noche en que Fausto sale («Cuatro noches... y sigo vivo»).</summary>
+        const int CinematicNight = 5;
 
         IEnumerator IntroRoutine()
         {
-            // Noche 1: recorte de periódico "Se busca personal" antes de empezar (tras el tutorial).
-            if (Night.night == 1)
-            {
-                yield return NewspaperIntro.Play();
-                // Después del periódico, el corto de la llegada a la pizzería (se puede saltar con su botón).
-                if (introCinematic != null)
-                {
-                    SetState(GameState.Cinematic);
-                    yield return introCinematic.Play();
-                }
-            }
-            // Noche 4: siempre empieza con el corto, tanto al llegar desde la noche 3 como al elegirla en el menú
+            // Noche 5: siempre empieza con el corto, tanto al llegar desde la noche 4 como al elegirla en el menú
             // (se puede saltar con su botón).
             if (Night.night == CinematicNight && night5Cinematic != null)
             {
@@ -133,7 +145,8 @@ namespace Alfredo
             }
             SetState(GameState.Intro);
             AudioManager.PlaySfx(Sfx.NightStart);
-            yield return new WaitForSeconds(introSeconds);
+            // El texto de la noche se queda lo suficiente para leerlo (unas 24 letras por segundo).
+            yield return new WaitForSeconds(Mathf.Max(introSeconds, ScreenPanels.LoreFor(Night.night).Length / 24f));
             SetState(GameState.Playing);
             AudioManager.SetAmbience(true);
         }
@@ -162,6 +175,12 @@ namespace Alfredo
             SetState(GameState.Cinematic);
             AudioManager.SetTension(0f);
             yield return paycheck.Play();
+            // Final: «Te encontré» si se reunieron 8 de los 12 fragmentos ★; si no, «Seis noches».
+            if (endingCinematic != null)
+            {
+                endingCinematic.Alternate = SaveSystem.AlternateEnding;
+                yield return endingCinematic.Play();
+            }
             SetState(GameState.Victory);
         }
 
@@ -240,7 +259,8 @@ namespace Alfredo
             if (paused && State == GameState.Playing) SetPaused(true);
         }
 
-        public void RetryNight() => LoadNight(Night.night);
+        /// <summary>Reintentar tras un game over: en la noche 1 se salta el periódico y el corto (directo al panel).</summary>
+        public void RetryNight() { GameSession.Retry = true; LoadNight(Night.night); }
         public void NextNight() => LoadNight(Mathf.Min(Night.night + 1, nights.Length));
 
         void LoadNight(int night)

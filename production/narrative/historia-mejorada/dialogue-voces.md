@@ -2,6 +2,8 @@
 
 **Estado:** PROPUESTA del writer. **No se ha generado audio ni gastado créditos de ElevenLabs.** Nada se graba hasta que el director creativo apruebe las muestras.
 **Autor:** writer · **Fecha:** 2026-12-17
+**Correcciones aprobadas (2026-12-17):** «Te encontré» queda reservado para el final alternativo. El subtítulo `sub.rufus.02` cambia de «Ahoy... te encontré.» a «Ahoy... ahí estás.»; la clave y el audio inglés no cambian. Se actualiza la nota N1.
+**Fase 5:** los cambios mínimos de diseño aprobados (Rufus con pañuelo pirata y farol apagado, sin parche ni garfio; Alfredo con gorra verde y silbato; resto de paletas) **no afectan a las voces**. Ninguna ficha ni nota de interpretación cita accesorios: Rufus conserva el acento pirata, que es voz y no vestuario. Las edades aparentes de las fichas son de los animatrónicos (ND-09 las permite); no hay ninguna edad infantil. Autorrevisión: todas las líneas tienen clave, 120 caracteres o menos y están en es-419; no hay placeholders.
 **Decisiones del director que se aplican:** (1) las frases actuales de jumpscare y caza siguen en inglés, con subtítulos es-419; (2) Shadow Alfredo tendrá hasta 5 frases nuevas en es-419, con estilo de animador de fiestas antiguo; (3) una identidad vocal fija por personaje; (4) audio, subtítulos y animación deben ir sincronizados; (5) no se genera audio sin aprobar antes las muestras.
 
 ---
@@ -52,7 +54,7 @@ Los cinco animatrónicos vivos **no se rediseñan**: se mantiene la voz guardada
 
 **Cuándo suenan las frases de muerte (`frase_<personaje>_N`)**, según `GameManager.CaughtRoutine`: al atraparte se corta todo el audio. Tras 0,1 s de silencio suenan el golpe, el chirrido y el grito propio (`susto_<personaje>`). Cuando termina el grito, entre 0,9 y 3 s después, entra **una frase al azar**, que nunca repite la anterior. El subtítulo sale de `frases_<personaje>.txt`.
 
-**Subtítulos:** los 20 actuales ya cumplen es-419 (sin «vosotros» ni léxico de España) y se **mantienen literales**. Solo cambia la clave. Abajo, la versión en inglés va sin etiquetas, y las etiquetas usadas aparecen en *Interpretación*.
+**Subtítulos:** los 20 actuales ya cumplen es-419 (sin «vosotros» ni léxico de España) y se **mantienen literales**, salvo `sub.rufus.02` (corrección aprobada). En los demás solo cambia la clave. Hay que actualizar también la línea 2 de `Audio/frases_rufus.txt`. Abajo, la versión en inglés va sin etiquetas, y las etiquetas usadas aparecen en *Interpretación*.
 
 ### Alfredo
 
@@ -86,7 +88,7 @@ Los cinco animatrónicos vivos **no se rediseñan**: se mantiene la voz guardada
 | Clave | Archivo | Inglés (literal) | Subtítulo es-419 | Car. | Interpretación |
 |---|---|---|---|---|---|
 | `sub.rufus.01` | `v2/frase_rufus_1.wav` | Ye can't hide in the DARK! | No puedes esconderte en la oscuridad, grumete. | 46 | `[raspy][shouting]`. «Grumete» solo está en el subtítulo: es caracterización y se conserva. |
-| `sub.rufus.02` | `v2/frase_rufus_2.wav` | AHOY... I FOUND ye! | Ahoy... te encontré. | 20 | `[shouting]`→`[raspy]`. Ver la nota N1. |
+| `sub.rufus.02` | `v2/frase_rufus_2.wav` | AHOY... I FOUND ye! | Ahoy... ahí estás. | 18 | `[shouting]`→`[raspy]`. El subtítulo cambia por la corrección aprobada (N1); el audio no se regraba. |
 | `sub.rufus.03` | `v2/frase_rufus_3.wav` | Down into the DEEP with ye! | Al fondo del mar contigo. | 25 | `[angry][shouting]`. **Es la única de Rufus sin `[raspy]`.** |
 | `sub.rufus.04` | `v2/frase_rufus_4.wav` | Yer light can't save ye NOW! | Tu luz ya no puede salvarte. | 28 | `[raspy][laughs][shouting]`. Remite a su mecánica (la linterna lo espanta). |
 
@@ -184,5 +186,5 @@ Solo se deja aquí la referencia: **`cine.n4.l1`** («Tres noches... y sigo vivo
 
 ## 6. Notas para el narrative-director
 
-- **N1:** Rufus ya dice «te encontré» en un jumpscare (`sub.rufus.02`), y es la frase del final alternativo. Lo propongo como **eco intencionado**: los animatrónicos encuentran para volver a esconder, y el jugador encuentra para terminar el juego. Si se prefiere reservar la frase, el subtítulo podría cambiar a «Ahoy... ahí estás.» (20 car.). Hay que decidirlo.
+- **N1 (resuelto, 2026-12-17):** «Te encontré» queda reservado para el final alternativo, así que `sub.rufus.02` = «Ahoy... ahí estás.» (18 car.). El audio en inglés («I FOUND ye») se mantiene. El subtítulo es una adaptación, no una traducción literal, y lo asume la decisión del director.
 - **N2:** Shadow habla en español y el Alfredo vivo en inglés. Dentro del mundo se justifica (la cinta es otra época), pero el jugador lo notará. La decisión es del director y aquí no se cambia.

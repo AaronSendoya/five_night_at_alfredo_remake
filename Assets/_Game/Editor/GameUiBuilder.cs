@@ -76,6 +76,8 @@ namespace Alfredo.EditorTools
 
             var powerText = UiFactory.AddText("Luz", hudRt, "Luz: normal", 34, TR, new Vector2(-300f, -55f), new Vector2(560f, 50f), TextAnchor.MiddleRight);
             var fusesText = UiFactory.AddText("Fusibles", hudRt, "Fusibles", 30, TR, new Vector2(-300f, -100f), new Vector2(560f, 44f), TextAnchor.MiddleRight, UiFactory.MutedText);
+            // Contador temporal de fragmentos (aparece al recoger uno y al empezar la noche).
+            UiFactory.AddText("Fragmentos", hudRt, "", 30, TR, new Vector2(-410f, -145f), new Vector2(560f, 44f), TextAnchor.MiddleRight, new Color(1f, 0.85f, 0.4f), FontStyle.Bold).gameObject.AddComponent<FragmentCounter>();
             ui.pauseButton = RoundButton("Pausa", hudRt, TR, new Vector2(-75f, -175f), 96f, circle, UiSkin.Get("icon_pausa"));
 
             var messageText = UiFactory.AddText("Aviso", hudRt, "", 42, TC, new Vector2(0f, -150f), new Vector2(1500f, 120f), TextAnchor.MiddleCenter, new Color(1f, 0.85f, 0.4f), FontStyle.Bold);

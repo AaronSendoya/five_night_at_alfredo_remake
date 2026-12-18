@@ -13,9 +13,9 @@ namespace Alfredo
     ///   13-40 s  Carretera de noche bajo la lluvia, vista de lado: el auto del guardia con los faros encendidos,
     ///            parallax de casas y postes, charcos de luz de las farolas que le pasan por encima y un relámpago.
     ///   40-58 s  La pizzería desde el estacionamiento. El auto entra y se detiene; el guardia baja y camina hasta la
-    ///            puerta. Un relámpago: por un instante hay una silueta tras la ventana (nadie la ve). El letrero
-    ///            "ALFREDO'S PIZZERÍA" chisporrotea y se enciende letra a letra y cara a cara (Bongo, Alfredo,
-    ///            Matilda y Rufus); la cara de Rufus falla. La cámara se acerca despacio al letrero.
+    ///            puerta. Un relámpago: por un instante hay una silueta tras el cristal de la puerta (nadie la ve). El letrero
+    ///            "ALFREDO'S PIZZERÍA" chisporrotea y se enciende letra a letra y el panel pintado
+    ///            sección a sección (Bongo, Alfredo, Matilda y Rufus); la de Rufus falla. La cámara se acerca despacio al letrero.
     ///   58-80 s  Dentro, con la vista del juego: la sala de entrada (la foto de los cuatro), el escenario (los ojos de
     ///            Alfredo brillan un instante cuando el guardia les da la espalda), el arcade y la oficina.
     ///   80-93 s  Título sobre el golpe final de la música.
@@ -34,6 +34,8 @@ namespace Alfredo
         [SerializeField] Sprite street;
         [SerializeField] Sprite pole;
         [SerializeField] Sprite car;
+        [Tooltip("Rueda del auto girando (4 fotogramas: 18° cada uno, 5 radios)")]
+        [SerializeField] Sprite[] wheelFrames;
 
         [Header("Luces del corto")]
         [SerializeField] Light2D headlight;
@@ -76,6 +78,11 @@ namespace Alfredo
         protected override string OverlayName => "Corto de inicio";
 
         float MusicTime => musicSrc != null && musicSrc.clip != null && musicSrc.isPlaying ? musicSrc.time : Time.time - startTime;
+
+        // Ruedas del auto: centro en px del sprite (128x48, centro en 64,24) y radio de la goma.
+        static readonly Vector2[] WheelPx = { new Vector2(-36f, -14f), new Vector2(35f, -14f) };
+        const float WheelRadiusPx = 9.7f;
+        float wheelPhase;
 
         static Vector2 Ext(float px, float py) => ExteriorCenter + new Vector2((px - ExtW * 0.5f) / 32f, (ExtH * 0.5f - py) / 32f);
 
@@ -192,6 +199,7 @@ namespace Alfredo
             Vector2 carHome = DriveCenter + new Vector2(-8f, -13.4f);
             var carSr = WorldSprite("Auto", car, carHome, -900, root);
             carSr.transform.localScale = Vector3.one * 5f;
+            var wheels = AddWheels(carSr);
             var poles = new List<SpriteRenderer>();
             for (int i = 0; i < 2; i++)
             {
@@ -230,6 +238,7 @@ namespace Alfredo
                 // El auto: traqueteo del motor y baches de la calle.
                 float bob = Mathf.Sin(el * 17f) * 0.05f + (Mathf.PerlinNoise(el * 2.3f, 0.7f) > 0.78f ? 0.12f : 0f);
                 carSr.transform.position = carHome + new Vector2(Mathf.Sin(el * 0.4f) * 0.8f, bob);
+                SpinWheels(wheels, carSr, roadSpeed, dt);
                 Vector2 cp = carSr.transform.position;
                 if (headlight != null) headlight.transform.position = cp + new Vector2(9.3f, -1.1f);
                 if (tailLight != null) tailLight.transform.position = cp + new Vector2(-9.6f, -0.5f);
@@ -261,6 +270,73 @@ namespace Alfredo
             if (streetLampA != null) streetLampA.enabled = false;
             if (streetLampB != null) streetLampB.enabled = false;
         }
+
+        /// <summary>Dos ruedas encima de las pintadas en el sprite del auto (mismo material y capa, una por delante).</summary>
+        SpriteRenderer[] AddWheels(SpriteRenderer carSr)
+        {
+            if (wheelFrames == null || wheelFrames.Length == 0) return new SpriteRenderer[0];
+            var list = new SpriteRenderer[WheelPx.Length];
+            for (int i = 0; i < list.Length; i++)
+            {
+                var go = new GameObject("Rueda");
+                go.transform.SetParent(carSr.transform, false);
+                go.transform.localPosition = WheelPx[i] / 32f;
+                var sr = go.AddComponent<SpriteRenderer>();
+                sr.sprite = wheelFrames[0];
+                sr.sharedMaterial = carSr.sharedMaterial;
+                sr.sortingLayerID = carSr.sortingLayerID;
+                sr.sortingOrder = carSr.sortingOrder + 1;
+                list[i] = sr;
+            }
+            return list;
+        }
+
+        /// <summary>
+        /// Gira las ruedas según la velocidad (unidades por segundo, hacia la derecha). Como mucho 14 fotogramas por
+        /// segundo: a la velocidad real los radios irían más rápido que la pantalla y parecerían quietos o hacia atrás.
+        /// </summary>
+        void SpinWheels(SpriteRenderer[] wheels, SpriteRenderer carSr, float speed, float dt)
+        {
+            if (wheels.Length == 0) return;
+            float radius = WheelRadiusPx / 32f * carSr.transform.lossyScale.x;
+            float stepsPerSecond = speed / (2f * Mathf.PI * radius) * (360f / 18f);
+            wheelPhase += Mathf.Clamp(stepsPerSecond, -14f, 14f) * dt;
+            int f = (int)Mathf.Repeat(Mathf.Floor(wheelPhase), wheelFrames.Length);
+            foreach (var w in wheels) w.sprite = wheelFrames[f];
+        }
+
+        /// <summary>Inclina la cámara (grados) de forma suave; al acabar el corto se endereza sola.</summary>
+        IEnumerator Roll(float degrees, float seconds)
+        {
+            float a0 = Mathf.DeltaAngle(0f, cam.transform.eulerAngles.z);
+            for (float t = 0f; t < seconds && !skip; t += Time.deltaTime)
+            {
+                cam.transform.rotation = Quaternion.Euler(0f, 0f, Mathf.Lerp(a0, degrees, Mathf.SmoothStep(0f, 1f, t / seconds)));
+                yield return null;
+            }
+            cam.transform.rotation = Quaternion.Euler(0f, 0f, skip ? 0f : degrees);
+        }
+
+        /// <summary>Lo que ocupan los animatrónicos que están en el escenario (sus sprites), en el mundo.</summary>
+        Bounds StageBand()
+        {
+            var zones = MapZones.Instance;
+            bool found = false; var b = new Bounds();
+            foreach (var g in FindObjectsByType<EyeGlow>(FindObjectsSortMode.None))
+            {
+                Vector2 p = g.transform.position;
+                var z = zones != null ? zones.ZoneAt(p) : null;
+                if (z == null || z.name != "Escenario" || p.y < Gm(0f, 4100f).y) continue;   // solo los de la tarima
+                var bb = g.BodyBounds;
+                if (!found) { b = bb; found = true; } else b.Encapsulate(bb);
+            }
+            if (!found) b = new Bounds(Gm(1400f, 3860f), new Vector3(34f, 6f, 0f));
+            return b;
+        }
+
+        /// <summary>Tamaño ortográfico para que quepa la caja entera (con margen, en unidades) en esta pantalla.</summary>
+        float Fit(Bounds b, float margin) =>
+            Mathf.Max(b.extents.y + margin, (b.extents.x + margin) / Mathf.Max(0.5f, cam.aspect));
 
         float FitSize(float wanted, float imageWidth) => Mathf.Min(wanted, imageWidth * 0.5f / Mathf.Max(0.5f, cam.aspect) - 0.2f);
 
@@ -295,13 +371,27 @@ namespace Alfredo
             WorldSprite("Fachada", exterior, ExteriorCenter, -1000, root);
             Vector2 signPos = Ext(1770f, 296f);
             var letters = WorldSprite("Letrero", null, signPos, -995, root);
+            var signBloom = WorldSprite("Reflejo de neón", SoftDot(), signPos + new Vector2(0f, -3.25f), -998, root);
+            signBloom.transform.localScale = new Vector3(23f, 3.4f, 1f);
+            signBloom.color = new Color(1f, 0.18f, 0.46f, 0.18f);
+            signBloom.enabled = false;
             var faces = new SpriteRenderer[signFaces != null ? signFaces.Length : 0];
-            for (int i = 0; i < faces.Length; i++) { faces[i] = WorldSprite("Cara", signFaces[i], signPos, -996, root); faces[i].enabled = false; }
-            windowSr = WorldSprite("Silueta", windowFigure, Ext(2501f, 800f), -997, root);
+            var faceShadows = new SpriteRenderer[faces.Length];
+            for (int i = 0; i < faces.Length; i++)
+            {
+                faceShadows[i] = WorldSprite("Sombra de relieve", signFaces[i], signPos + new Vector2(0.08f, -0.09f), -997, root);
+                faceShadows[i].color = new Color(0.12f, 0.08f, 0.08f, 0.58f);
+                faceShadows[i].enabled = false;
+                faces[i] = WorldSprite("Cara", signFaces[i], signPos, -996, root);
+                faces[i].enabled = false;
+            }
+            // Tras el cristal de arriba de la hoja derecha de la puerta (la fachada no tiene ventanas).
+            windowSr = WorldSprite("Silueta", windowFigure, Ext(1870f, 791f), -997, root);
             windowSr.enabled = false;
             Vector2 parked = Ext(900f, 1330f);
             var carSr = WorldSprite("Auto", car, Ext(-520f, 1330f), -500, root);
             carSr.transform.localScale = Vector3.one * 7f;
+            var wheels = AddWheels(carSr);
             globalLight.intensity = 1f;
             globalLight.color = new Color(0.8f, 0.86f, 1f);
             Hold(Ext(1376f, 790f), FitSize(22f, ExtW / 32f));
@@ -318,7 +408,11 @@ namespace Alfredo
             for (float t = 0f; t < drive && !skip; t += Time.deltaTime)
             {
                 float k = 1f - Mathf.Pow(1f - t / drive, 3f);
+                Vector2 before = carSr.transform.position;
                 carSr.transform.position = Vector2.LerpUnclamped(from, parked, k) + new Vector2(0f, Mathf.Sin(t * 15f) * 0.04f * (1f - k));
+                // Las ruedas giran con lo que avanza el auto: rápido al entrar, cada vez más lento al frenar.
+                float dx = ((Vector2)carSr.transform.position - before).x;
+                SpinWheels(wheels, carSr, Time.deltaTime > 0f ? dx / Time.deltaTime : 0f, Time.deltaTime);
                 Vector2 cp = carSr.transform.position;
                 if (headlight != null) headlight.transform.position = cp + new Vector2(13f, -1.6f);
                 if (tailLight != null) tailLight.transform.position = cp + new Vector2(-13.4f, -0.8f);
@@ -344,7 +438,7 @@ namespace Alfredo
             if (skip) yield break;
             yield return Wait(0.3f);
 
-            // Relámpago: por un instante, una silueta tras la ventana de la derecha.
+            // Relámpago: por un instante, una silueta tras el cristal de la puerta.
             yield return Lightning(0.3f, 1f);
             yield return Wait(0.7f);
 
@@ -356,22 +450,25 @@ namespace Alfredo
             for (int i = 0; i < n && !skip; i++)
             {
                 letters.sprite = signLetters[i];
+                signBloom.enabled = true;
                 if (neonGlow != null) neonGlow.intensity = 0.15f + 0.6f * (i + 1) / n;
                 // Fallo de tubo de vez en cuando.
-                if (Random.value < 0.25f) { letters.enabled = false; yield return Wait(0.05f); letters.enabled = true; }
+                if (Random.value < 0.25f) { letters.enabled = false; signBloom.enabled = false; yield return Wait(0.05f); letters.enabled = true; signBloom.enabled = true; }
                 yield return Wait(0.07f);
             }
-            yield return Flicker(letters, 3);
+            yield return Flicker(letters, 3, signBloom);
+            // Las secciones de la caja de luz se encienden una a una, como tubos: uno o dos parpadeos y se quedan.
             for (int i = 0; i < faces.Length && !skip; i++)
             {
                 yield return Wait(0.32f);
-                faces[i].enabled = true;
                 AudioManager.PlaySfx(Sfx.UiClick, 0.25f);
+                faceShadows[i].enabled = true;
+                faces[i].enabled = true;
             }
             StartCoroutine(Say(1));                 // Alfredo's Pizzería... sigue igual que cuando era niño.
             yield return Wait(1.2f);
             // La cara de Rufus falla y se apaga... y vuelve.
-            if (faces.Length > 3) { yield return Flicker(faces[3], 4); faces[3].enabled = false; yield return Wait(0.6f); faces[3].enabled = true; }
+            if (faces.Length > 3) { yield return Flicker(faces[3], 4, faceShadows[3]); faces[3].enabled = false; faceShadows[3].enabled = false; yield return Wait(0.6f); faceShadows[3].enabled = true; faces[3].enabled = true; }
             yield return WaitMusic(53f);
             if (skip) yield break;
             // Empuja la puerta.
@@ -385,13 +482,15 @@ namespace Alfredo
             Destroy(root.gameObject);
         }
 
-        IEnumerator Flicker(SpriteRenderer sr, int times)
+        IEnumerator Flicker(SpriteRenderer sr, int times, SpriteRenderer companion = null)
         {
             for (int i = 0; i < times && !skip; i++)
             {
                 sr.enabled = false;
+                if (companion != null) companion.enabled = false;
                 yield return Wait(Random.Range(0.03f, 0.09f));
                 sr.enabled = true;
+                if (companion != null) companion.enabled = true;
                 yield return Wait(Random.Range(0.04f, 0.16f));
             }
         }
@@ -456,35 +555,72 @@ namespace Alfredo
             yield return WalkTo(Gm(1519f, 9235f), 1.25f);
             if (skip) yield break;
             Face(Facing.Up);
-            Frame(new Vector2(0f, 3.2f), orthoSize - 1.2f);
-            yield return Wait(0.6f);
+            yield return Wait(0.3f);
+            // La cámara deja al guardia y sube hasta la foto de los cuatro en la pared, centrándola...
+            Vector2 mural = Gm(1511f, 8786f);
+            follow = false;
+            yield return PanCamera(mural + new Vector2(0f, -0.8f), 6.2f, 2.1f);
+            // ...y se sigue acercando despacio mientras él habla, hasta que el cuadro casi llena la pantalla.
+            var push = StartCoroutine(SlowPush(mural, 5.1f, 4.2f));
             yield return Say(2);                   // Mírenlos... todos juntos, como en las fiestas de cumpleaños.
-            yield return Wait(0.1f);
+            yield return Wait(0.35f);
+            if (push != null) StopCoroutine(push);
+            // Se aleja otra vez hasta el guardia, que sigue su camino.
+            yield return PanCamera(GuardPos + new Vector2(1.5f, 1.5f), orthoSize, 1.5f);
             Frame(new Vector2(1.5f, 1.5f), orthoSize);
             yield return WalkAndFade(Gm(2400f, 9620f), 1.3f, 1.6f);
 
             // Escenario: entra por la puerta del lado y se detiene frente a los cuatro.
+            // Encuadres calculados con los cuatro de verdad (sus sprites en el escenario) y la marca del guardia, para
+            // que en cualquier pantalla salgan enteros: abre cerca de ellos y se aleja despacio hasta que caben los
+            // cuatro arriba y el guardia abajo.
             Place(Gm(150f, 4472f), Facing.Right);
-            Frame(new Vector2(2.5f, 2.5f), orthoSize + 1f, snap: true);
+            Vector2 mark = Gm(1180f, 4300f);
+            Bounds band = StageBand();
+            Bounds all = band; all.Encapsulate(new Vector3(mark.x, mark.y - 0.4f, 0f)); all.Encapsulate(new Vector3(mark.x, mark.y + 3.6f, 0f));
+            float wideSize = Fit(all, 1.0f);
+            float bandSize = Fit(band, 0.6f);
+            Vector2 wide = all.center, bandFocus = band.center;
+            Hold(bandFocus, Mathf.Min(bandSize, wideSize) * 0.78f);   // de cerca: los del centro llenan el plano
             AudioManager.PlayLoop(Sfx.Heartbeat);
-            yield return FadeTo(0f, 0.6f);
-            yield return WalkTo(Gm(1180f, 4300f), 1.2f);
+            yield return FadeTo(0f, 0.9f);
+            yield return Wait(0.8f);
+            var pull = StartCoroutine(SlowPush(wide, wideSize, 6.5f));
+            yield return WalkTo(mark, 1.2f);
             if (skip) yield break;
             Face(Facing.Up);
-            Frame(new Vector2(0f, 3.4f), orthoSize - 0.5f);
             yield return Wait(0.6f);
             yield return Look(Facing.Left, 0.7f);
             yield return Look(Facing.Right, 0.7f);
             yield return Look(Facing.Down, 0.5f);     // les da la espalda...
-            // ...y los ojos de Alfredo brillan un instante detrás de él.
+            if (pull != null) StopCoroutine(pull);
+            // ...y los ojos de Alfredo brillan: golpe de zoom a su cara, la cámara se tuerce y tiembla.
+            Vector2 face = alfredoEyes != null ? (Vector2)alfredoEyes.EyeCenter : Gm(1568f, 3850f);
             if (eyesSting != null) fxSrc.PlayOneShot(eyesSting, 0.8f);
             if (alfredoEyes != null) alfredoEyes.Flash = 1f;
-            yield return Wait(0.3f);
+            StartCoroutine(Roll(-3.5f, 0.18f));
+            yield return PanCamera(face, 2.6f, 0.2f);
+            shakeAmount = 0.3f;
+            yield return Wait(0.4f);
             if (alfredoEyes != null) alfredoEyes.Flash = 0f;
-            yield return Wait(0.35f);
+            // Vuelve atrás de golpe: cuando él se gira, ya no hay nada.
+            StartCoroutine(Roll(0f, 0.45f));
+            yield return PanCamera(wide, wideSize, 0.5f);
             yield return Look(Facing.Up, 0.4f);       // se gira: siguen quietos
             shakeAmount = 0.1f;
+            // Mientras lo dice, la cámara se acerca despacio a los cuatro (siguen enteros en el plano).
+            var close = StartCoroutine(SlowPush(Vector2.Lerp(wide, bandFocus, 0.6f), Mathf.Lerp(wideSize, bandSize, 0.6f), 3.2f));
             yield return Say(3);                      // ¿Me... estaban mirando?
+            if (close != null) StopCoroutine(close);
+            // No se va enseguida: duda, se convence de que no es nada y entonces sale (frases 6 a 8, voz en
+            // Audio/v2/corto_inicio_guardia_6..8).
+            yield return Wait(0.9f);
+            yield return Say(5);                      // Debe ser el cansancio...
+            yield return Look(Facing.Right, 0.55f);   // repasa el escenario con la linterna, de Alfredo a Rufus
+            yield return Look(Facing.Up, 0.45f);
+            yield return Say(6);                      // Son solo trajes viejos. Nada más.
+            yield return Wait(0.6f);
+            yield return Say(7);                      // Mejor me voy a la oficina.
             AudioManager.StopLoop(Sfx.Heartbeat);
             Frame(new Vector2(0f, -1.5f), orthoSize);
             yield return WalkAndFade(Gm(1407f, 4760f), 1.35f, 1.5f);
@@ -514,7 +650,7 @@ namespace Alfredo
             var walk = StartCoroutine(WalkTo(target, speed));
             yield return Wait(fadeAfter);
             yield return FadeTo(1f, 0.45f);
-            StopCoroutine(walk);
+            if (walk != null) StopCoroutine(walk);
             guardAnim.Play(false);
         }
 

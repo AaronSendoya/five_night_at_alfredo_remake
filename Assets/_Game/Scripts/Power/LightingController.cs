@@ -48,6 +48,7 @@ namespace Alfredo
         float target;
         float flickerTimer;
         ZoneInfo lastZone;
+        bool blackout;
 
         static RoomLight[] DefaultRooms() => new[]
         {
@@ -105,14 +106,18 @@ namespace Alfredo
             if (state == PowerState.Off)
             {
                 AudioManager.PlaySfx(Sfx.PowerOff);
-                AudioManager.PlayLoop(Sfx.PowerOutHum);
+                // Suena una sola vez al irse la luz (fusibles o interruptor general), no en bucle durante todo el apagón.
+                AudioManager.PlayLoop(Sfx.PowerOutHum, false);
+                blackout = true;
                 // Distingue el apagón por fusibles del interruptor general bajado a mano.
                 HudMessages.Show(!power.SwitchOn ? "Bajaste el interruptor general: sin luz" :
                     power.CamerasPowered ? "¡Apagón! Las cámaras siguen en visión nocturna" : "¡Apagón! Repara los fusibles");
             }
             else
             {
-                if (AudioManager.IsPlaying(Sfx.PowerOutHum)) AudioManager.PlaySfx(Sfx.PowerOn);
+                // La luz vuelve: se oye al salir de un apagón aunque el sonido del apagón ya haya terminado.
+                if (blackout) AudioManager.PlaySfx(Sfx.PowerOn);
+                blackout = false;
                 AudioManager.StopLoop(Sfx.PowerOutHum);
             }
         }

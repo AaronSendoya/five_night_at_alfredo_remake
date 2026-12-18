@@ -7,15 +7,15 @@ using UnityEngine.UI;
 namespace Alfredo
 {
     /// <summary>
-    /// Cortometraje al empezar la noche 4, con la misma vista cenital del juego y sobre el mapa real.
-    /// El guardia termina la tercera noche y oye golpes detrás del escenario; cruza el arcade y el escenario (en las
+    /// Cortometraje al empezar la noche 5, con la misma vista cenital del juego y sobre el mapa real.
+    /// El guardia lleva cuatro noches y oye golpes detrás del escenario; cruza el arcade y el escenario (en las
     /// fotos viejas eran cinco animatrónicos, ahí solo hay cuatro) y entra al cuarto secreto a ver de cerca a Shadow
     /// Alfredo. Algo golpea la puerta tapiada desde el otro lado, dos veces; a la tercera revienta: las tablas de la X
     /// y los tablones salen volando, rebotan y quedan en el suelo entre una nube de polvo. Al fondo de la sala
     /// clausurada, bajo una bombilla que se mece, hay un traje amarillo inmóvil: ¿animatrónico o solo un traje?
     /// La cabeza se le sacude y sus ojos se encienden un instante. El guardia huye corriendo hasta la oficina.
     /// Cierre: la silueta del nuevo animatrónico, sin una palabra.
-    /// Se reproduce siempre al empezar la noche 4 (GameManager.CinematicNight) y se puede saltar con el botón Saltar.
+    /// Se reproduce siempre al empezar la noche 5 (GameManager.CinematicNight) y se puede saltar con el botón Saltar.
     /// </summary>
     public class Night5Cinematic : CinematicBase
     {
@@ -65,7 +65,7 @@ namespace Alfredo
         static readonly Vector2 PlankB = new Vector2(2976f + 1426f, 5056f + 202f);
         const float PlankAAngle = -39.7f, PlankBAngle = 38.8f;
 
-        protected override string OverlayName => "Corto noche 4";
+        protected override string OverlayName => "Corto noche 5";
 
         protected override void OnBegin()
         {
@@ -74,7 +74,7 @@ namespace Alfredo
             ambSrc.clip = ambience; ambSrc.Play();
             globalLight.intensity = 0.3f;    // penumbra azulada: se reconocen las salas, la linterna marca el camino
             globalLight.color = new Color(0.5f, 0.58f, 0.85f);
-            doorWasOpen = doorPatch != null && doorPatch.activeSelf;   // noche 4: tapiada; noche 5 en adelante: abierta
+            doorWasOpen = doorPatch != null && doorPatch.activeSelf;   // antes de la noche 5: tapiada; desde la noche 5: abierta
             if (doorPatch != null) doorPatch.SetActive(false);   // al principio la puerta sigue tapiada
             // Fausto se guarda donde estaba (se coloca al fondo de la sala durante el corto).
             faustoHome = fausto != null ? fausto.position : Vector3.zero;
@@ -91,7 +91,7 @@ namespace Alfredo
 
         protected override void OnEnd()
         {
-            // En la noche 4 la puerta vuelve a quedar tapiada, como manda NightGate.
+            // La puerta queda como manda NightGate: desde la noche 5, abierta (la reventó Fausto en el corto).
             pantSrc.Stop();
             Destroy(pantSrc);
             if (fausto != null) { fausto.position = faustoHome; fausto.rotation = faustoRot; }
@@ -106,7 +106,7 @@ namespace Alfredo
 
         protected override IEnumerator Scene()
         {
-            // 1. Oficina: termina la tercera noche; un golpe lejano detrás del escenario.
+            // 1. Oficina: empieza la quinta noche; un golpe lejano detrás del escenario.
             Place(Gm(656f, 1376f), Facing.Up);
             Frame(new Vector2(0f, 1.2f), 6.2f, snap: true);
             SetFlashlight(true);

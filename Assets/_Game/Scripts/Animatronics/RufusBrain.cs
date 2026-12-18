@@ -133,6 +133,8 @@ namespace Alfredo
             huntTimer = 0f; homeTimer = 0f; retreating = false;
         }
 
+        protected override void OnUnstuck() { huntTimer = 0f; retreating = false; }
+
         /// <summary>El haz toca los pies, el cuerpo o la cabeza.</summary>
         bool Lit()
         {

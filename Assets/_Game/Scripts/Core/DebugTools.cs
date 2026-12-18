@@ -7,6 +7,7 @@ namespace Alfredo
     /// F1 reloj x10, F2 despierta a los animatrónicos, F3 quema un fusible, F4 da un fusible,
     /// F5 lleva al jugador al escenario, F6 recorre puntos clave del mapa, F9 guarda una captura en Capturas/,
     /// F11 fuerza un turno de aparición de fusibles, F12 carga la noche 5 (Mayús+F12: y vuelve a mostrar el corto; Ctrl+F12: noche 6).
+    /// Historia: K marca los 12 fragmentos ★ (Mayús+K los borra) para probar el final alternativo; J adelanta la noche a las 6:00.
     /// </summary>
     public class DebugTools : MonoBehaviour
     {
@@ -57,6 +58,13 @@ namespace Alfredo
             if (Input.GetKeyDown(KeyCode.F11)) { var fs = FindFirstObjectByType<FuseSpawner>(); if (fs != null) fs.DebugTick(); }
             if (Input.GetKeyDown(KeyCode.F10) && player.TryGetComponent<NoiseMeter>(out var nm)) nm.DebugMaxNoise();
             if (Input.GetKeyDown(KeyCode.F8)) { AnimatronicBrain.DebugFreeze = !AnimatronicBrain.DebugFreeze; HudMessages.Show(AnimatronicBrain.DebugFreeze ? "Animatrónicos congelados" : "Animatrónicos libres"); }
+            if (Input.GetKeyDown(KeyCode.K))
+            {
+                bool clear = Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
+                SaveSystem.DebugSetCore(!clear);
+                HudMessages.Show($"Fragmentos clave: {SaveSystem.CoreCount}/{SaveSystem.CoreTotal} (final {(SaveSystem.AlternateEnding ? "alternativo" : "principal")})");
+            }
+            if (Input.GetKeyDown(KeyCode.J) && clock != null) { clock.DebugAlmostSix(); HudMessages.Show("Casi las 6:00"); }
             if (Input.GetKeyDown(KeyCode.F9))
             {
                 System.IO.Directory.CreateDirectory("Capturas");

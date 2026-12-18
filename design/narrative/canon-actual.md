@@ -41,7 +41,7 @@ Documento de entrada para `/team-narrative`. Resume **lo que ya está en el jueg
 
 | Noche | Texto de inicio (`Scripts/UI/ScreenPanels.cs`, `NightLore`) | Otros elementos |
 |---|---|---|
-| 1 | Contesta el teléfono: el guardia anterior dejó instrucciones. | Tutorial (primera vez), periódico, corto de llegada (`IntroCinematic`), llamada 1. |
+| 1 | Contesta el teléfono: el guardia anterior dejó instrucciones. | Orden actual del código: tutorial (primera vez), periódico, corto de llegada (`IntroCinematic`), llamada 1. (Orden aprobado para implementar: periódico → corto → tutorial → panel; ver el plan de producción, TEC-07.) |
 | 2 | Se movieron más de lo que dice el manual. Cuida los fusibles. | Llamada 2: risa de Alfredo, guitarra de Bongo, Matilda y el panel. |
 | 3 | Alguien abrió el panel eléctrico de día; nadie más tiene la llave. | Llamada 3: Rufus y la luz; "en las fotos viejas hay cinco"; golpes tras el escenario; el guardia es atacado. |
 | 4 | Los golpes detrás del escenario no son tuberías. Algo en el cuarto secreto sabe que estás aquí. | Corto de la puerta tapiada (`Night5Cinematic`): estalla la puerta y aparece Fausto. La puerta sigue cerrada durante la noche 4. |
@@ -86,7 +86,7 @@ Documento de entrada para `/team-narrative`. Resume **lo que ya está en el jueg
 
 **Decoración sin texto** (`Assets/_Game/Editor/AmbienceBuilder.cs`), por sala:
 
-- **Oficina:** foto grupal «ALFREDO 1987» con los cinco (Fausto rayado desde la noche 4), notas amarilla, blanca y rosa, peluche de Alfredo.
+- **Oficina:** foto grupal «ALFREDO 1987» con los cinco (Fausto rayado desde la noche 5, según el código; corregido por ND-03), notas amarilla, blanca y rosa, peluche de Alfredo.
 - **Comedor:** guirnaldas, globos, dibujos infantiles, peluche de Rufus.
 - **Escenario:** lista de canciones, estrellas del telón.
 - **Arcade:** peluche de Bongo, tira de tickets, marcador de puntuaciones.

@@ -109,10 +109,13 @@ namespace Alfredo
         public bool SetDestination(Vector2 target)
         {
             pathIndex = 0;
-            if (NavGrid.Instance == null || !NavGrid.Instance.FindPath(Position, target, path))
+            if (NavGrid.Instance == null) { path.Clear(); return false; }
+            if (!NavGrid.Instance.FindPath(Position, target, path))
             {
+                // Quedó fuera de la cuadrícula (p. ej. al aparecer pegado a una pared tras cruzar una puerta):
+                // se recoloca en la celda transitable más cercana y lo intenta otra vez.
                 path.Clear();
-                return false;
+                if (!UnstickToGrid() || !NavGrid.Instance.FindPath(Position, target, path)) { path.Clear(); return false; }
             }
             stuckTimer = 0f;
             return true;
@@ -131,6 +134,18 @@ namespace Alfredo
         {
             Facing = f;
             if (anim != null) anim.SetFrames(sprites.Get(f));
+        }
+
+        /// <summary>Si su posición no es transitable, lo lleva a la celda transitable más cercana. True si quedó en una.</summary>
+        public bool UnstickToGrid(int maxRadius = 16)
+        {
+            var grid = NavGrid.Instance;
+            if (grid == null) return false;
+            if (grid.IsWalkable(Position)) return true;
+            if (!grid.SnapToWalkable(Position, maxRadius, out Vector2 p)) return false;
+            transform.position = p;
+            lastPos = p;
+            return true;
         }
 
         public void TeleportTo(Vector2 p)
@@ -266,10 +281,13 @@ namespace Alfredo
             lastPos = pos;
             if (stuckTimer > 1f) Stop();
 
+            // Solo cruza la puerta hacia la que va. Antes cruzaba cualquier puerta que pisara: si su ruta rozaba la
+            // puerta por la que acababa de entrar, volvía a salir, y así una y otra vez (Rufus se quedaba
+            // entrando y saliendo por la misma puerta sin avanzar).
             if (warpCooldown <= 0f)
             {
                 var w = Warp.At(pos);
-                if (w != null) DoWarp(w);
+                if (w != null && Heading(w)) DoWarp(w);
             }
         }
 
@@ -295,6 +313,14 @@ namespace Alfredo
                 if (motion != null) motion.Twitch(0.5f);
             }
             return 1f;
+        }
+
+        bool Heading(Warp w)
+        {
+            if (path.Count == 0) return false;
+            var r = w.area;
+            r.xMin -= 1.5f; r.yMin -= 1.5f; r.xMax += 1.5f; r.yMax += 1.5f;
+            return r.Contains(path[path.Count - 1]);
         }
 
         void DoWarp(Warp w)

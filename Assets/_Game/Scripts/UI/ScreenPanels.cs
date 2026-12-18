@@ -11,13 +11,16 @@ namespace Alfredo
         [SerializeField] Text introNightText;
         [SerializeField] Text introLoreText;
 
+        /// <summary>Texto de la pantalla de inicio de la noche n (1..6).</summary>
+        public static string LoreFor(int night) => NightLore[Mathf.Clamp(night - 1, 0, NightLore.Length - 1)];
+
         static readonly string[] NightLore =
         {
-            "Primera noche. El teléfono de la oficina va a sonar: contesta, el guardia anterior te dejó instrucciones.",
+            "Primera noche. Todo huele como en los cumpleaños a los que venías de niño.\nEl teléfono de la oficina va a sonar: contesta, el guardia anterior te dejó instrucciones.",
             "Anoche se movieron más de lo que dice el manual. Cuida los fusibles: a oscuras, la pizzería es de ellos.",
             "Alguien abrió el panel eléctrico durante el día. Tú no tienes la llave... y nadie más trabaja aquí.",
             "Los golpes detrás del escenario no son las tuberías. Algo en el cuarto secreto ya sabe que estás aquí.",
-            "Fausto, el quinto animatrónico, ya no está encerrado. Te observa y aprende tus rutas: no repitas tus pasos.",
+            "Fausto, el quinto animatrónico, ya no está encerrado.\nNo te persigue a ciegas: te observa y aprende tus rutas. No repitas tus pasos.",
             "Sexta noche. El panel amaneció con un solo fusible y nadie vino a cambiarlo. Si esta noche no sales, nadie lo va a notar."
         };
 
@@ -64,7 +67,7 @@ namespace Alfredo
             if (s == GameState.Intro)
             {
                 introNightText.text = "Noche " + gm.Night.night;
-                if (introLoreText != null) introLoreText.text = NightLore[Mathf.Clamp(gm.Night.night - 1, 0, NightLore.Length - 1)];
+                if (introLoreText != null) introLoreText.text = LoreFor(gm.Night.night);
             }
             pauseButton.SetActive(s == GameState.Playing);
 
@@ -72,7 +75,9 @@ namespace Alfredo
             {
                 victoryPanel.SetActive(true);
                 bool last = gm.Night.night >= SaveSystem.MaxNight;
-                victoryDetail.text = last ? $"Sobreviviste a la noche {gm.Night.night}. Continuará..." : $"Sobreviviste a la noche {gm.Night.night}.";
+                victoryDetail.text = last && !SaveSystem.AlternateEnding
+                    ? $"Sobreviviste a la noche {gm.Night.night}. Pero en la pizzería quedan cosas que no miraste."
+                    : $"Sobreviviste a la noche {gm.Night.night}.";
                 nextNightButton.SetActive(!last);
                 // Última noche: sin "Siguiente noche", el botón Menú queda centrado.
                 var menuBtn = victoryPanel.transform.Find("Menu") as RectTransform;

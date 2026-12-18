@@ -37,7 +37,7 @@ namespace Alfredo
             "Nadie contestó cuando volviste a llamar. Al menos hoy puedes respirar.",
             "Los golpes detrás del escenario se callaron al amanecer. Por ahora.",
             "Fausto vuelve a la oscuridad. Te vio salir... y lo va a recordar.",
-            "Te ganaste el cheque. Y unas cuantas horas de sueño sin pesadillas."
+            "Te ganaste el cheque. Alguien tiene que decidir qué hacer con lo que viste."
         };
 
         Texture2D gradient;

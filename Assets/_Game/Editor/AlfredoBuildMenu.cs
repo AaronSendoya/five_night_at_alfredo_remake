@@ -115,6 +115,9 @@ namespace Alfredo.EditorTools
             PlayerSettings.stripEngineCode = true;
             PlayerSettings.SetIl2CppCodeGeneration(UnityEditor.Build.NamedBuildTarget.Android, UnityEditor.Build.Il2CppCodeGeneration.OptimizeSize);
             EditorUserBuildSettings.androidCreateSymbols = AndroidCreateSymbols.Disabled;
+            // R8 en la versión final: quita del classes.dex las clases de androidx/Kotlin que el juego no usa
+            // (Unity añade sus propias reglas para conservar lo que necesita). Solo código Java; el contenido no cambia.
+            PlayerSettings.Android.minifyRelease = true;
             PlayerSettings.runInBackground = false;
             EditorUserBuildSettings.buildAppBundle = false;
             if (EditorUserBuildSettings.activeBuildTarget != BuildTarget.Android)

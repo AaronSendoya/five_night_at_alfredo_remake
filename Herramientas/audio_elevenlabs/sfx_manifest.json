@@ -465,6 +465,14 @@
    "duration": 2.5,
    "influence": 0.7,
    "prompt": "Subtle eerie horror sting: a soft low cello note swells and a faint high glassy shimmer rises, then fades into silence, quiet and unsettling, no impact, no hit, no crash, no music beat"
+  },
+  {
+   "group": "final",
+   "stem": "cine_final_cerradura",
+   "target_lufs": -20,
+   "duration": 1.0,
+   "influence": 0.7,
+   "prompt": "Old key turning in a heavy worn door lock from the other side of a glass door, two dry metallic clicks, no echo, close-mic"
   }
  ],
  "_honk_note": "Playtest 2026-12-16: squeaky honk rejected; rubber bulb horn. Variants b/c kept for the player to choose (not wired)."

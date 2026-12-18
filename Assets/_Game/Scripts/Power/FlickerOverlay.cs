@@ -21,6 +21,15 @@ namespace Alfredo
         {
             var gm = GameManager.Instance;
             if (gm != null && gm.IsPaused) return;
+            // Sin corriente (apagón por fusibles o interruptor general bajado) no hay foco que falle:
+            // la capa se queda transparente y la oscuridad la pone la luz ambiental del apagón.
+            var power = PowerSystem.Instance;
+            if (power != null && !power.HasLight)
+            {
+                if (sr.color.a != 0f) { var off = sr.color; off.a = 0f; sr.color = off; }
+                timer = 0f;
+                return;
+            }
             timer -= Time.deltaTime;
             if (timer > 0f) return;
             timer = 1f / ticksPerSecond;

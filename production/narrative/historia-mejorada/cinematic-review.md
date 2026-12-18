@@ -18,16 +18,49 @@
 | ID | Tarea | Criterio de aceptación | Recursos nuevos | Depende de | P |
 |---|---|---|---|---|---|
 | LET-01 | **Conservar las letras tal cual.** `signLetters` no se toca: mismo texto, tipografía, color y secuencia de encendido. | Comparadas píxel a píxel, las letras no cambian. | — | — | P1 |
-| LET-02 | **Panel promocional integrado:** una caja de luz o tablero pintado detrás o debajo de las letras, de la misma época y materiales que el letrero (marco metálico, tornillos, pintura gastada). Los cuatro se dibujan como **caricaturas promocionales propias** que interactúan con el letrero: Alfredo se apoya en la primera letra y saluda con el sombrero o el micrófono; Matilda lleva una pizza humeante sobre la palabra del final; Bongo toca la guitarra en un extremo; Rufus asoma por detrás del marco con un guiño. Cada uno conserva sus rasgos, colores, accesorios y personalidad. | Ningún personaje flota: todos tocan el marco o una letra, o los tapa. Hay un único contorno y una única densidad, iguales a los de las letras. No hay halos difuminados. En una prueba a ciegas, se reconoce a los cuatro. | `sp_corto_letrero_panel_0` (base sin luz), con el mismo lienzo que `signLetters` (unos 1200×350, por confirmar) para conservar `signPos`. | Referencia del director (pendiente) | P1 |
+| LET-02 | **Panel promocional integrado:** una caja de luz o tablero pintado detrás o debajo de las letras, de la misma época y materiales que el letrero (marco metálico, tornillos, pintura gastada). Los cuatro se dibujan como **caricaturas promocionales propias** que interactúan con el letrero: Se usan los diseños aprobados en `character-differentiation.md`: Alfredo, con gorra plana verde y silbato, se apoya en la primera letra y saluda; Matilda, crema y con delantal de fusible, lleva una pizza humeante sobre la palabra del final; Bongo, verde salvia, toca su guitarra acústica en un extremo; Rufus, con pañuelo pirata y farol apagado, asoma por detrás del marco con un guiño. Cada uno conserva sus rasgos, colores, accesorios y personalidad. | Ningún personaje flota: todos tocan el marco o una letra, o los tapa. Hay un único contorno y una única densidad, iguales a los de las letras. No hay halos difuminados. En una prueba a ciegas, se reconoce a los cuatro. | `sp_corto_letrero_panel_0` (base sin luz), con el mismo lienzo que `signLetters` (unos 1200×350, por confirmar) para conservar `signPos`. | Referencia del director (pendiente) | P1 |
 | LET-03 | **La ausencia de Fausto:** en el extremo derecho del panel, un rectángulo de pintura algo más nueva (+8-10 % de valor), con 4 agujeros de tornillo, donde hubo una quinta figura. Es la misma idea que la marca vacía del escenario. De noche no se ve casi; al amanecer del final se nota más. | No se distingue en la intro salvo buscándolo. En el exterior del final, a la luz cálida, se ve. No tiene forma de conejo. | Va incluido en `panel_0`. | LET-02 | P2 |
 | LET-04 | **Luz por secciones:** el beat «cara a cara» que ya existe pasa a ser «sección a sección». Cada personaje se ilumina como tubo de caja de luz, con 1 o 2 parpadeos, en lugar de aparecer de golpe. El fallo de Rufus se conserva: su sección parpadea y se apaga. | Se encienden en el orden y con los tiempos actuales (0,32 s entre secciones). No hay brillo pintado fuera del panel. | `sp_corto_letrero_panel_luz_0..3`: 4 capas del mismo lienzo con solo los píxeles encendidos de cada sección. | LET-02 | P1 |
 | LET-05 | **Neón y lluvia integrados:** goteo sobre el panel en 2 fotogramas a 6 fps; unas 6 gotas en el espacio del mundo cerca del letrero, teñidas de rosa por el `neonGlow`; un reflejo del rosa en el charco de la acera. | La lluvia cerca del letrero toma el color del neón. El reflejo se mueve con la lluvia y no queda fijo. | `sp_corto_goteo_0..1` (24×16), `sp_corto_reflejo_neon_0` (unos 160×24, alfa 0,3) | LET-02 | P2 |
 | LET-06 | **Diseño de los personajes del panel:** coherente con la foto de grupo de la entrada y los sprites del juego (paleta y accesorios), en clave caricaturesca: cabezas grandes y sonrisas comerciales. No se copia ningún dibujo de referencia ni de otra franquicia. Nada que parezca genérico o hecho por IA: limpieza a mano, sin degradados ni texturas de ruido. | La revisión del director creativo lo aprueba frente a su imagen de referencia. | (boceto de concepto) | Referencia pendiente | P1 |
 
 **Prompt (borrador, no generar):**
-> Pixel art promotional lightbox panel for a 1980s family pizzeria sign, matching existing neon letters' pixel grid and outline. Four original cartoon mascots physically interacting with the sign frame: a bear in a small hat waving, a chicken carrying a pizza, a rabbit playing guitar, a pirate fox peeking from behind the frame. Faded paint, screws, metal frame, limited palette, no gradients, no glow halos, transparent background.
+> Pixel art promotional lightbox panel for a 1980s family pizzeria sign, matching existing neon letters' pixel grid and outline. Four original cartoon mascots physically interacting with the sign frame: a honey-colored bear in a dark green flat cap with a whistle waving, a cream hen with a red comb and a tool apron carrying a pizza, a sage-green rabbit playing a wooden acoustic guitar, a rust-orange fox with a pirate bandana and an unlit ship lantern peeking from behind the frame. Faded paint, screws, metal frame, limited palette, no gradients, no glow halos, transparent background.
 
-El prompt **se ajustará cuando llegue la imagen de referencia del director**; solo se usará por su concepto.
+### Referencia conceptual (sustituye lo «pendiente» de LET-02 y LET-06)
+
+**Archivo:** `C:\Users\LOQ\AppData\Local\Temp\claude\s\789341427689\scratchpad\mural_heads.png`. Muestra a los cuatro personajes de Five Nights at Freddy's en fila, caricaturizados, delante de un telón.
+
+**Qué se toma, solo como concepto:**
+- una fila promocional de mascotas;
+- cabezas grandes;
+- expresiones amables y comerciales.
+
+**Qué está prohibido tomar:**
+- el sombrero de copa y la pajarita del oso;
+- el babero con letras de la gallina;
+- el parche y el garfio del zorro tal como aparecen ahí;
+- el pecho y la pajarita roja del conejo;
+- la paleta exacta;
+- el telón de fondo;
+- la fila frontal en el mismo orden (oso, gallina, conejo, zorro).
+
+**Punto de partida:** nuestros cuatro salen de **nuestros** sprites (`sp_freddy`, `sp_chica`, `sp_bonnie_*_guitarra`, `sp_foxy`) y de su papel en el juego. El panel no es una fila de retratos: cada personaje está integrado en el letrero (LET-02). El orden de lectura es otro: Bongo, Alfredo, Matilda y Rufus, el mismo en que se encienden hoy. Fausto no aparece; solo queda la huella de LET-03.
+
+**Riesgo de originalidad (alto):** al comparar, **nuestros propios sprites y la foto de grupo de la entrada ya coinciden con la referencia** en especie, color base y accesorios:
+- oso marrón con sombrero;
+- gallina amarilla con babero;
+- conejo violeta con guitarra roja;
+- zorro rojo con parche y garfio.
+
+La cabeza de Bongo de `sp_corto_caras` es casi idéntica a la de la referencia. Como no se pueden rediseñar los personajes, esto choca con la decisión aprobada de eliminar las referencias visibles a la franquicia. El panel solo puede apartarse en dibujo, pose y paleta. **Hay que escalarlo al director creativo**: hace falta una pauta mínima de diferenciación, por ejemplo cambiar un accesorio o un matiz de color por personaje, sin rediseñarlos.
+
+**Criterios de aceptación de originalidad:** comparación lado a lado con `mural_heads.png`.
+- Ninguna silueta superpuesta coincide en más del 50 % de su contorno.
+- Ningún accesorio aparece con la misma forma ni en la misma posición (sombrero de copa, pajarita, babero con letras, parche sobre el ojo izquierdo).
+- Ninguna paleta de personaje comparte más de 2 colores clave muestreados.
+- No hay telón ni fila frontal de cabezas.
+- El director creativo firma la comparación.
 
 ---
 
@@ -68,6 +101,7 @@ El prompt **se ajustará cuando llegue la imagen de referencia del director**; s
 | INT-12 | Escenario | La marca vacía, prevista en `visual-direction.md`, aún no existe. | Colocarla en el recorrido del cono de la linterna, añadir motas de polvo en el haz y reutilizar `Motes()` de la noche 4. *Criterio:* hay micromovimiento en el haz. | `sp_deco_marca_vacia_0` | P1 |
 | INT-13 | Arcade y oficina | Pantallas y monitores con estática pintada e inmóvil. | Capa de ruido de 3 fotogramas a 8 fps en 2 o 3 pantallas. | `sp_ruido_pantalla_0..2` (16×12) | P3 |
 | INT-14 | Salida y salto | Del final o del salto se pasa al tutorial. | Al terminar o saltar: negro de 0,3 s, tutorial y después la noche 1. Ningún fotograma del juego asoma entre medias. La lógica la implementa el programador. *Criterio:* en ambos caminos, ningún fotograma intermedio. | — | P1 |
+| INT-15 | Flujo de la noche 1 | Hoy el orden es tutorial → periódico → corto (`GameManager.cs:99-125`). | **Orden nuevo:** periódico → corto de inicio (completo o saltado) → tutorial (solo si no se ha visto) → panel de noche → juego. Parte cinematográfica: la salida del corto, terminado o saltado, funde a negro (0,3-0,5 s) y el tutorial entra con un fundido desde negro (0,3 s); nunca hay un corte seco. La implementación la detalla el plan técnico. *Criterios:* el tutorial nunca aparece antes ni durante el corto; al saltar el corto, el tutorial aparece igual; ningún fotograma del juego asoma entre el corto y el tutorial. | — | P1 |
 
 ---
 
@@ -109,9 +143,9 @@ El prompt **se ajustará cuando llegue la imagen de referencia del director**; s
 
 | Orden | Tareas | Motivo |
 |---|---|---|
-| 1 | INT-04, INT-14, N4-01 | Riesgo y flujo: fotosensibilidad y tutorial |
+| 1 | INT-15, INT-14, INT-04, N4-01 | Flujo de la noche 1 (periódico → corto → tutorial → panel → juego) y fotosensibilidad |
 | 2 | AUT-01, AUT-02, AUT-03 | Requisito del director con poco arte |
-| 3 | LET-06, LET-01, LET-02, LET-04 | Requisito del director; LET-06 espera la referencia |
+| 3 | Decisión de diferenciación (riesgo de originalidad), LET-06 con la referencia conceptual `mural_heads.png`, LET-01, LET-02, LET-04 | Requisito del director; la comparación lado a lado es condición para aprobar |
 | 4 | INT-01, INT-12, FIN-01, FIN-02 | Continuidad y luz |
 | 5 | AUT-04, AUT-05, LET-03, LET-05, INT-05, INT-06, INT-10, INT-11, N4-02, N4-03, FIN-03, FIN-04, FIN-05, EPI-01 | Mejoras claras |
 | 6 | AUT-06, AUT-07, INT-02, INT-03, INT-07, INT-08, INT-09, INT-13, N4-04 | Pulido |

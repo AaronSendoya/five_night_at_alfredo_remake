@@ -47,6 +47,9 @@ namespace Alfredo
             }
         }
 
+        /// <summary>Pruebas: deja la noche a un segundo de las 6:00.</summary>
+        public void DebugAlmostSix() { if (!finished) Elapsed = Mathf.Max(Elapsed, secondsPerHour * hours - 1f); }
+
         public string DisplayTime
         {
             get

@@ -5,9 +5,12 @@ using UnityEngine.Rendering.Universal;
 namespace Alfredo
 {
     /// <summary>
-    /// Brillo de los ojos de un animatrónico, exactamente sobre los ojos que ya tiene su dibujo (tabla medida
-    /// cuadro por cuadro: cada dirección y cada paso de la caminata). No cambia el sprite: son dos puntos de luz
-    /// sin sombrear encima, que se ven aunque la sala esté a oscuras.
+    /// Brillo de los ojos de un animatrónico, sacado de su propio dibujo cuadro por cuadro (lo hornea
+    /// EyeMaskBaker en el editor). Dos capas sin iluminar, alineadas píxel a píxel con el sprite:
+    /// - Emisión: los píxeles del ojo dibujado, aclarados y teñidos; conservan su forma y su sombreado.
+    /// - Resplandor: la luz del ojo sobre párpados, mejillas y hocico; los contornos siguen negros y el
+    ///   párpado superior queda en sombra, así la cuenca tiene hueco y el brillo sale de dentro.
+    /// Se ven aunque la sala esté a oscuras.
     /// - Fausto: siempre encendidos (tenues), más fuertes al cazar.
     /// - El resto: apagados en patrulla con luz; se encienden al cazar. Así el modo caza se ve, no solo se oye.
     /// - Sin luz (apagón): todos brillan algo más, para distinguirlos en la penumbra.
@@ -29,18 +32,19 @@ namespace Alfredo
         [Tooltip("Luz puntual sobre los ojos (la coloca este script)")]
         [SerializeField] Light2D eyeLight;
         [SerializeField] float lightIntensity = 0.9f;
-        [Tooltip("Tamaño del punto en píxeles del dibujo")]
-        [SerializeField] float sizePixels = 3.2f;
         [SerializeField] Material unlitMaterial;
         [Tooltip("Cuadro → ojos, en píxeles desde la esquina superior izquierda (centro del ojo)")]
         [SerializeField] string[] frames;
         [SerializeField] Vector2[] eyeA;
         [SerializeField] Vector2[] eyeB;
+        [Tooltip("Por cuadro: píxeles del ojo encendidos (null = sin ojos visibles)")]
+        [SerializeField] Sprite[] emission;
+        [Tooltip("Por cuadro: luz del ojo sobre lo que lo rodea")]
+        [SerializeField] Sprite[] halo;
 
         const float PixelsPerUnit = 32f;
-        static Sprite glow;
         readonly Dictionary<string, int> index = new Dictionary<string, int>();
-        SpriteRenderer a, b;
+        SpriteRenderer eyes, glowRim;
         float level, flick, dipUntil, dark01;
 
         /// <summary>Destello forzado (0-1), por ejemplo en el corto: se suma al brillo normal.</summary>
@@ -48,60 +52,50 @@ namespace Alfredo
         /// <summary>Multiplica el brillo (0 = apagados del todo, p. ej. "parece solo un traje").</summary>
         public float Master { get; set; } = 1f;
 
+        /// <summary>Centro aproximado de los ojos en el mundo (donde se pone su luz); para encuadres de los cortos.</summary>
+        public Bounds BodyBounds => body != null ? body.bounds : new Bounds(transform.position, Vector3.one * 3f);
+
+        public Vector3 EyeCenter => eyeLight != null ? eyeLight.transform.position : transform.position;
+
         void Awake()
         {
             if (frames != null) for (int i = 0; i < frames.Length; i++) index[frames[i]] = i;
-            a = MakeDot("Ojo A");
-            b = MakeDot("Ojo B");
+            glowRim = MakeLayer("Ojos (resplandor)");
+            eyes = MakeLayer("Ojos (emisión)");
         }
 
-        SpriteRenderer MakeDot(string n)
+        SpriteRenderer MakeLayer(string n)
         {
             var go = new GameObject(n);
             go.transform.SetParent(body != null ? body.transform : transform, false);
             var sr = go.AddComponent<SpriteRenderer>();
-            sr.sprite = Glow();
             if (unlitMaterial != null) sr.sharedMaterial = unlitMaterial;
             sr.enabled = false;
             return sr;
         }
 
-        static Sprite Glow()
+        void Show(SpriteRenderer sr, Sprite sprite, int order, float alpha)
         {
-            if (glow != null) return glow;
-            const int N = 16;
-            var tex = new Texture2D(N, N, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
-            for (int y = 0; y < N; y++)
-                for (int x = 0; x < N; x++)
-                {
-                    float d = Vector2.Distance(new Vector2(x + 0.5f, y + 0.5f), new Vector2(N / 2f, N / 2f)) / (N / 2f);
-                    float core = Mathf.Clamp01(1f - d / 0.35f);                 // centro casi blanco
-                    float halo = Mathf.Clamp01(1f - d); halo = halo * halo * 0.55f;
-                    float al = Mathf.Clamp01(core + halo);
-                    tex.SetPixel(x, y, new Color(1f, 1f, 1f, al));
-                }
-            tex.Apply(false);
-            glow = Sprite.Create(tex, new Rect(0, 0, N, N), new Vector2(0.5f, 0.5f), N);
-            return glow;
+            bool on = sprite != null && alpha > 0.01f;
+            sr.enabled = on;
+            if (!on) return;
+            sr.sprite = sprite;
+            sr.flipX = body.flipX;
+            sr.sortingLayerID = body.sortingLayerID;
+            sr.sortingOrder = body.sortingOrder + order;
+            sr.color = new Color(1f, 1f, 1f, alpha * body.color.a);
         }
 
-        void Place(SpriteRenderer dot, Vector2 px, Rect r, float alpha)
+        /// <summary>Centro de un ojo de la tabla (píxeles desde arriba a la izquierda) en el mundo.</summary>
+        Vector3 EyeWorld(Vector2 px, Rect r)
         {
-            bool on = alpha > 0.01f && px.x >= 0f;
-            dot.enabled = on;
-            if (!on) return;
-            dot.transform.localPosition = new Vector3((px.x - r.width * 0.5f) / PixelsPerUnit, (r.height - px.y) / PixelsPerUnit, 0f);
-            dot.transform.localRotation = Quaternion.identity;
-            dot.transform.localScale = Vector3.one * (sizePixels / PixelsPerUnit) * (0.85f + 0.3f * alpha);
-            dot.sortingLayerID = body.sortingLayerID;
-            dot.sortingOrder = body.sortingOrder + 2;
-            var c = color; c.a = alpha * body.color.a;
-            dot.color = c;
+            float x = body.flipX ? r.width - px.x : px.x;
+            return body.transform.TransformPoint(new Vector3((x - r.width * 0.5f) / PixelsPerUnit, (r.height - px.y) / PixelsPerUnit, 0f));
         }
 
         void LateUpdate()
         {
-            if (body == null || a == null) return;
+            if (body == null || eyes == null) return;
             bool hunting = motor != null && motor.HuntMode;
             var power = PowerSystem.Instance;
             dark01 = Mathf.MoveTowards(dark01, power != null && !power.HasLight ? 1f : 0f, Time.deltaTime * 1.2f);
@@ -115,13 +109,16 @@ namespace Alfredo
             float alpha = Mathf.Clamp01((level * f + Flash) * Master);
 
             var s = body.sprite;
-            if (s == null || !body.enabled || !index.TryGetValue(s.name, out int i)) { a.enabled = b.enabled = false; SetLight(Vector3.zero, 0f); return; }
-            Place(a, eyeA[i], s.rect, alpha);
-            Place(b, eyeB[i], s.rect, alpha);
-            // La luz va a la media de los ojos que se ven en este cuadro.
-            if (a.enabled && b.enabled) SetLight((a.transform.position + b.transform.position) * 0.5f, alpha);
-            else if (a.enabled) SetLight(a.transform.position, alpha);
-            else if (b.enabled) SetLight(b.transform.position, alpha);
+            if (s == null || !body.enabled || !index.TryGetValue(s.name, out int i)) { eyes.enabled = glowRim.enabled = false; SetLight(Vector3.zero, 0f); return; }
+            // El resplandor crece más deprisa que el ojo: tenue en patrulla, la cara se ilumina al cazar.
+            Show(eyes, emission != null && i < emission.Length ? emission[i] : null, 2, alpha);
+            Show(glowRim, halo != null && i < halo.Length ? halo[i] : null, 1, Mathf.Clamp01(alpha * alpha * (0.6f + 0.4f * alpha) * 1.25f));
+            // La luz puntual va a la media de los ojos que se ven en este cuadro.
+            bool ha = eyeA[i].x >= 0f, hb = eyeB[i].x >= 0f;
+            if (!eyes.enabled) SetLight(Vector3.zero, 0f);
+            else if (ha && hb) SetLight((EyeWorld(eyeA[i], s.rect) + EyeWorld(eyeB[i], s.rect)) * 0.5f, alpha);
+            else if (ha) SetLight(EyeWorld(eyeA[i], s.rect), alpha);
+            else if (hb) SetLight(EyeWorld(eyeB[i], s.rect), alpha);
             else SetLight(Vector3.zero, 0f);
         }
 

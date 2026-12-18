@@ -37,13 +37,13 @@ Lo marcado como «por confirmar» no se pudo verificar en esta pasada.
 ### Fotogramas nuevos de Fausto: `sp_fausto_anfitrion_0..1`
 
 - **Lienzo:** 72×49 px, con el cuerpo **idéntico píxel a píxel** a `caminar_frente_0` de cuello hacia arriba y centrado (12 px de margen a cada lado). Con el pivote abajo al centro, `sp_fausto_ojos` (48×49) encaja sin tocarlo.
-- **f0:** brazo extendido hacia el guardia, unos 15° por debajo de la horizontal, palma arriba y la mano un tono más clara (tomado de su propia rampa).
+- **f0:** brazo extendido hacia el guardia, unos 15° por debajo de la horizontal, palma arriba y **guante blanco**, según el cambio aprobado en `character-differentiation.md` (latón apagado, guantes blancos y chaleco de botones burdeos). En la palma, **la otra mitad de la llave**: 2-3 px claros.
 - **f1:** brazo a 45°. La bajada termina en el `caminar_frente_0` existente, con el brazo caído.
 - **Orientación:** de frente. Para el otro lado se usa `flipX`, por confirmar que el diseño sea simétrico.
 - **Paleta:** la reducida de PA-011 (≤32 colores, contorno casi negro).
 
 **Borrador de prompt para Pixel Engine (no generar):**
-> Pixel art, top-down 3/4 view, 72x49 canvas, transparent background. Golden rabbit party-host costume, front-facing, standing upright and still. One arm extended sideways slightly below shoulder height, open palm up, offering a hand like a host greeting a guest; other arm relaxed. Worn, faded gold, clean and intact (no tears, no wires, no endoskeleton, no blood). Eyes drawn neutral (glow is a separate layer). 1px near-black outline, 3-tone block shading, max 32 colors. Head and torso must match the reference sprite exactly. Original design, not resembling any existing franchise character. Frame 2: same, arm lowered to 45 degrees.
+> Pixel art, top-down 3/4 view, 72x49 canvas, transparent background. Muted brass-gold rabbit party-host costume with white gloves and a burgundy bellhop vest, holding half of a small key in the open gloved palm, front-facing, standing upright and still. One arm extended sideways slightly below shoulder height, open palm up, offering a hand like a host greeting a guest; other arm relaxed. Worn, faded gold, clean and intact (no tears, no wires, no endoskeleton, no blood). Eyes drawn neutral (glow is a separate layer). 1px near-black outline, 3-tone block shading, max 32 colors. Head and torso must match the reference sprite exactly. Original design, not resembling any existing franchise character. Frame 2: same, arm lowered to 45 degrees.
 > Referencia: `sp_springbonnie_caminar_frente_0`.
 
 ---
@@ -54,7 +54,7 @@ Iluminación de juego (encendida / apagada), solo como dato: no se modifica. Nin
 
 | ID | Sala (luz) | Ancla existente | Cómo se lee | Retoque mínimo |
 |---|---|---|---|---|
-| F11 | Oficina (0,32 / 0,07) | `sp_deco_foto_grupal` _0 y _1 | Cinco retratos en fila; el 4.º, dorado, rompe el ritmo. Desde la noche 4 aparece rayado (_1). | Ninguno. |
+| F11 | Oficina (0,32 / 0,07) | `sp_deco_foto_grupal` _0 y _1 | Cinco retratos en fila; el 4.º, dorado, rompe el ritmo. Desde la **noche 5** aparece rayado (_1), como hace el código; en la noche 4 se ve sin rayar (ND-03). | Ninguno. |
 | F12 | Oficina | `sp_deco_nota` (4 variantes) | Tres notas en columna junto al escritorio. La amarilla, con letra irregular; la blanca, con líneas rectas de máquina; la rosa, más pequeña, con un pliegue en cruz (1 px más oscuro). | Si no hay variante rosa, cambio de paleta (sin redibujar). Por confirmar. |
 | F13 | Oficina | `sp_peluche_alfredo` | Sentado en la esquina de la litera, girado 8°, abandonado. | Ninguno. |
 | F14 | Comedor (0,15 / 0,06) | `sp_deco_guirnalda` + `sp_deco_dibujo` | La guirnalda va entre los afiches de pizza y un dibujo debajo: un bulto marrón con dos barras claras en los ojos y tres cabezas detrás de una raya-mesa. | Si ninguna variante muestra al oso tapándose los ojos, retocar una (≤20 px). Papel crema, no blanco azulado (PA-009). |
@@ -84,7 +84,7 @@ En la Sala clausurada, F24 y F25 solo se ven con la linterna. Por eso necesitan 
 
 | Uso | Sprite | Poses |
 |---|---|---|
-| Foto de la oficina | Ya existe | _0 en las noches 1 a 3 y _1 desde la 4. |
+| Foto de la oficina | Ya existe | _0 en las noches 1 a 4 y _1 desde la 5 (ND-03). |
 | Gorrito dorado | `sp_deco_gorrito_dorado_0..1` (12×12, 2 f): f0 aplastado y arrugado; f1 de pie, algo abollado | Índice 0 en las noches 1 a 4 y 1 en la 5 y la 6. Va sobre el mantel, en un hueco donde no haya un gorrito pintado. |
 | Cinta del dibujo | `sp_deco_cinta_0` (16×4, 1 f, negro mate en 2 tonos), con **el pivote en el extremo izquierdo** | En las noches 1 a 5 tapa al conejo. En la noche 6: `angle −65°` y un pequeño `offset`, de modo que queda colgando del extremo que sigue pegado. |
 
@@ -140,10 +140,16 @@ El fondo de la Entrada muestra unos dos gorritos pintados, no cinco. O el writer
 | Neón | Encendido | Apagado |
 | Salida | A negro | A crema |
 
-**Llave partida:** el brief no incluye ningún sprite para ella. Propongo `sp_deco_llave_0..1` (12×6, 2 f: separada y unida), que **necesita aprobación como alcance adicional**. Sin ella, la llave se cuenta solo con el clic. Una opción para el narrative-director (no la decido yo): que la segunda mitad brille en la palma de Fausto.
+**Llave partida (decidido):** una mitad está sobre la caja registradora y **la otra la tiene Fausto**, en la palma enguantada de la pose f0.
+- **Principal:** las mitades **nunca se juntan**; Fausto baja la mano con su mitad.
+- **Alternativo:** solo aquí se juntan. Al volverse el guardia, un plano detalle de 1 s muestra las dos mitades unidas (`sp_deco_llave_1`), con el clic de la cerradura.
+- **Sprite:** `sp_deco_llave_0..1` (12×6, 2 fotogramas: separada y unida).
 
 ### Epílogos
-- **Principal:** `NewspaperIntro` idéntico. Que sea igual es el mensaje.
+- **Principal:** `NewspaperIntro` idéntico. Que sea igual es el mensaje. La imagen del periódico se **redibuja dentro de la tarea de originalidad** (ART-07, ND-06):
+  - titular «SE BUSCA PERSONAL», con el subtítulo «turno de noche», coherente con una pizzería cerrada;
+  - sin el nombre comercial de la franquicia, sin «¡Gran Apertura!» y sin teléfono.
+  Como la intro y el epílogo usan el mismo archivo, los dos quedan coherentes.
 - **Alternativo:** imagen fija (sección 5) durante 20-25 s: 2 s de entrada desde el crema, el rótulo «Alguien lo notó.» a los 3 s, sin zoom (el `SlowPush` sobre pixel art en la UI hace temblar los píxeles, PA-016) y fundido final a negro de 2 s.
 
 ---
@@ -156,7 +162,7 @@ El fondo de la Entrada muestra unos dos gorritos pintados, no cinco. O el writer
 - **Dibujo:** trazo de crayón de 2 px, irregular, con huecos y relleno de rayas diagonales, nunca plano.
   - A la izquierda y al centro, el **conejo dorado** grande (unos 70 px): orejas largas, sonrisa en U sin dientes, ojos de dos puntos negros que no brillan.
   - El conejo lleva **de la mano a un niño** (unos 40 px): son las «dos figuras de la mano» de F25.
-  - A la derecha, una **puerta** marrón entreabierta (unos 30×60) con una **figura pequeña** (unos 20 px) asomando la cabeza y una mano. Es quien contaba.
+  - A la derecha, una **puerta** marrón entreabierta (unos 30×60) con una **figura pequeña** (unos 20 px) con **las manos en la cara, mirando entre los dedos**, la misma pose que en F25. Es quien contaba.
   - Arriba, dos globos. No hay sol ni texto.
 - **Cinta despegada:** una tira negra mate (`#17161C` y `#34333B`) que antes cruzaba en horizontal la cara y el torso del conejo.
   - Sigue pegada por el extremo izquierdo, a la altura de la oreja. El resto cuelga curvado y enseña el revés adhesivo, gris beige con motas de pelusa.
@@ -164,7 +170,7 @@ El fondo de la Entrada muestra unos dos gorritos pintados, no cinco. O el writer
 - **Paleta:** ≤24 colores, con una leve dominante cálida de luz de mañana para enlazar con el fundido crema.
 - **Rótulo:** es texto de UI que se puede localizar, no está dentro de la imagen. Se reserva libre la franja y = 160-180.
 - **Coherencia:** el dibujo de la entrada (F03) y el de F25 deben tener **la misma composición** en miniatura (conejo a la izquierda, puerta a la derecha, banda de la cinta). Primero se dibuja el epílogo y luego se reducen a mano, no con un filtro automático, las variantes de `sp_deco_dibujo`.
-- **Interpretación por confirmar con el writer:** el encargo dice «dos niños de la mano»; F25 dice «dos figuras de la mano». Propongo el conejo y un niño.
+- **Figuras (decidido, ND-07 y T8):** **tres figuras**: el conejo dorado, un niño de su mano y la figura pequeña en la puerta con las manos en la cara. F03, F25 y el epílogo comparten esta composición.
 - Prompt: *«320x180 pixel art still: a child's crayon drawing pinned on a dark blue wall of an old family restaurant. On cream paper: a big golden rabbit holding hands with a small child; on the right a half-open brown door with a tiny figure peeking. A strip of black tape, peeled from one end, hangs curled; a cleaner band on the paper shows where it was. Crayon strokes, limited palette 24 colors, no text, no gore, original design.»* Pixel Engine trabaja mejor a menos resolución: la composición saldría de ahí y la limpieza se haría a mano.
 
 ---

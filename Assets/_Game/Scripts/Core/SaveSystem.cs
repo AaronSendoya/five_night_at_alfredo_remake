@@ -15,6 +15,44 @@ namespace Alfredo
         const string KeySfx = "alfredo.vol_sfx";
 
         const string KeyVersion = "alfredo.save_version";
+        const string KeyFragments = "alfredo.fragments";
+
+        // ---------- Fragmentos de la historia (F01-F25) ----------
+        public const int FragmentCount = 25;
+        /// <summary>Los 12 fragmentos ★ (los que deciden el final): F02, F03, F06, F10, F11, F12, F14, F15, F20, F21, F23, F25.</summary>
+        static readonly int[] CoreIds = { 2, 3, 6, 10, 11, 12, 14, 15, 20, 21, 23, 25 };
+        public const int CoreTotal = 12;
+        /// <summary>Con 8 de los 12 ★ vistos, la noche 6 termina con el final alternativo «Te encontré».</summary>
+        public const int CoreNeeded = 8;
+
+        /// <summary>Se dispara la primera vez que se completa un fragmento (id 1-25).</summary>
+        public static event System.Action<int> FragmentFound;
+
+        static int FragmentMask => PlayerPrefs.GetInt(KeyFragments, 0);
+        public static bool IsCore(int id) => System.Array.IndexOf(CoreIds, id) >= 0;
+        public static bool HasFragment(int id) => id >= 1 && id <= FragmentCount && (FragmentMask & (1 << id)) != 0;
+
+        /// <summary>Marca un fragmento como visto (persiste al morir y al repetir noche; Nueva partida lo borra).</summary>
+        public static void MarkFragment(int id)
+        {
+            if (id < 1 || id > FragmentCount || HasFragment(id)) return;
+            PlayerPrefs.SetInt(KeyFragments, FragmentMask | (1 << id));
+            PlayerPrefs.Save();
+            FragmentFound?.Invoke(id);
+        }
+
+        public static int FoundCount { get { int c = 0; for (int i = 1; i <= FragmentCount; i++) if (HasFragment(i)) c++; return c; } }
+        public static int CoreCount { get { int c = 0; foreach (int i in CoreIds) if (HasFragment(i)) c++; return c; } }
+        public static bool AlternateEnding => CoreCount >= CoreNeeded;
+
+        /// <summary>Solo pruebas (DebugTools): marca o borra de golpe los 12 ★.</summary>
+        public static void DebugSetCore(bool all)
+        {
+            int m = FragmentMask;
+            foreach (int i in CoreIds) m = all ? m | (1 << i) : m & ~(1 << i);
+            PlayerPrefs.SetInt(KeyFragments, m);
+            PlayerPrefs.Save();
+        }
 
         public static int UnlockedNight { get { Migrate(); return Mathf.Clamp(PlayerPrefs.GetInt(KeyUnlocked, 1), 1, MaxNight); } }
         public static bool AllNightsCompleted { get { Migrate(); return PlayerPrefs.GetInt(KeyCompleted, 0) == 1; } }
@@ -74,11 +112,13 @@ namespace Alfredo
 
         public static void ResetProgress()
         {
-            PlayerPrefs.SetInt("alfredo.cine_5", 0);
+            // Todos los cortos vuelven a mostrarse (el corto del guardia se guarda como cine_5).
+            for (int n = 1; n <= 6; n++) PlayerPrefs.SetInt("alfredo.cine_" + n, 0);
             PlayerPatterns.ResetLearning();   // Fausto olvida tus costumbres
             PlayerPrefs.SetInt(KeyUnlocked, 1);
             PlayerPrefs.SetInt(KeyCompleted, 0);
             PlayerPrefs.SetInt(KeyTutorial, 0);
+            PlayerPrefs.SetInt(KeyFragments, 0);   // los fragmentos vistos se olvidan: hay que volver a buscarlos
             PlayerPrefs.Save();
         }
 
@@ -89,5 +129,7 @@ namespace Alfredo
     public static class GameSession
     {
         public static int SelectedNight = 1;
+        /// <summary>La partida se carga desde «Reintentar» del game over (la noche 1 salta el periódico y el corto).</summary>
+        public static bool Retry;
     }
 }

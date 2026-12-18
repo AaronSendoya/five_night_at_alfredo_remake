@@ -298,7 +298,10 @@
    "voice": "alfredo",
    "fx": "shadow",
    "replaces": "voz_shadow_1.wav",
-   "text": "[deep voice] [slowly] You will not be spared. You will not be saved."
+   "text": "[cheerful] [excited] ¡Bienvenidos, amiguitos! Pasen, pasen... ¡la fiesta está por empezar!",
+   "subtitle": "¡Bienvenidos, amiguitos! Pasen, pasen... ¡la fiesta está por empezar!",
+   "language_code": "es",
+   "_note": "vo.shadow.01 (design/narrative/dialogue/voces.md). Español latinoamericano; la versión inglesa está en backup_shadow_en/."
   },
   {
    "group": "shadow",
@@ -306,7 +309,10 @@
    "voice": "alfredo",
    "fx": "shadow",
    "replaces": "voz_shadow_2.wav",
-   "text": "[whispers] I am your wickedness made flesh."
+   "text": "[cheerful] ¡Todos cierren los ojos! [whispers] Y nadie los abre hasta que yo diga...",
+   "subtitle": "¡Todos cierren los ojos! Y nadie los abre hasta que yo diga...",
+   "language_code": "es",
+   "_note": "vo.shadow.02 (design/narrative/dialogue/voces.md). Español latinoamericano; la versión inglesa está en backup_shadow_en/."
   },
   {
    "group": "shadow",
@@ -314,7 +320,10 @@
    "voice": "alfredo",
    "fx": "shadow",
    "replaces": "voz_shadow_3.wav",
-   "text": "[deep voice] I am here to claim what is left of you."
+   "text": "[slowly] Uno... dos... tres... [cheerful] ¡Escóndanse bien, que ya voy!",
+   "subtitle": "Uno... dos... tres... ¡Escóndanse bien, que ya voy!",
+   "language_code": "es",
+   "_note": "vo.shadow.03 (design/narrative/dialogue/voces.md). Español latinoamericano; la versión inglesa está en backup_shadow_en/."
   },
   {
    "group": "shadow",
@@ -322,7 +331,21 @@
    "voice": "alfredo",
    "fx": "shadow",
    "replaces": "voz_shadow_4.wav",
-   "text": "[slowly] I will vomit you back to relive your horror."
+   "text": "[playful] ¿Y dónde se metió nuestro amiguito? [excited] ¡Un aplauso bien fuerte para que salga!",
+   "subtitle": "¿Y dónde se metió nuestro amiguito? ¡Un aplauso bien fuerte para que salga!",
+   "language_code": "es",
+   "_note": "vo.shadow.04 (design/narrative/dialogue/voces.md). Español latinoamericano; la versión inglesa está en backup_shadow_en/."
+  },
+  {
+   "group": "shadow",
+   "stem": "voz_shadow_5",
+   "voice": "alfredo",
+   "fx": "shadow",
+   "language_code": "es",
+   "replaces": "voz_shadow_4.wav",
+   "subtitle": "¡Nadie se va antes de la hora! Los papás pasan por ustedes a las seis.",
+   "text": "[cheerful] ¡Nadie se va antes de la hora! [tired] Los papás pasan por ustedes a las seis.",
+   "_note": "vo.shadow.05 (design/narrative/dialogue/voces.md). Español latinoamericano."
   },
   {
    "group": "guard",
@@ -537,6 +560,87 @@
    "subtitle": "Bueno... solo son seis horas.",
    "text": "[exhales, nervous] Bueno... solo son seis horas.",
    "_note": "Español latinoamericano neutro. Corto de inicio de la noche 1."
+  },
+  {
+   "group": "intro_es_escenario",
+   "stem": "corto_inicio_guardia_6",
+   "voice": "guard",
+   "language_code": "es",
+   "target_lufs": -18,
+   "subtitle": "Debe ser el cansancio...",
+   "text": "[uneasy, rubbing his eyes] Debe ser el cansancio...",
+   "_note": "Español latinoamericano neutro. Corto de inicio, escenario (cine.intro.l4b)."
+  },
+  {
+   "group": "intro_es_escenario",
+   "stem": "corto_inicio_guardia_7",
+   "voice": "guard",
+   "language_code": "es",
+   "target_lufs": -18,
+   "subtitle": "Son solo trajes viejos. Nada más.",
+   "text": "[quietly, convincing himself] Son solo trajes viejos. Nada más.",
+   "_note": "Español latinoamericano neutro. Corto de inicio, escenario (cine.intro.l4c)."
+  },
+  {
+   "group": "intro_es_escenario",
+   "stem": "corto_inicio_guardia_8",
+   "voice": "guard",
+   "language_code": "es",
+   "target_lufs": -18,
+   "subtitle": "Mejor me voy a la oficina.",
+   "text": "[nervous, hurried] Mejor me voy a la oficina.",
+   "_note": "Español latinoamericano neutro. Corto de inicio, escenario (cine.intro.l4d)."
+  },
+  {
+   "group": "final_es",
+   "stem": "cine_final_guardia_1",
+   "voice": "guard",
+   "language_code": "es",
+   "target_lufs": -18,
+   "subtitle": "Solo fueron seis noches...",
+   "text": "[tired, quietly] Solo fueron seis noches...",
+   "_note": "Español latinoamericano neutro. Corto final de la noche 6 (design/narrative/dialogue/cinematicas.md §3)."
+  },
+  {
+   "group": "final_es",
+   "stem": "cine_final_guardia_2",
+   "voice": "guard",
+   "language_code": "es",
+   "target_lufs": -18,
+   "subtitle": "Perdón por tardar...",
+   "text": "[softly, voice breaking] Perdón por tardar...",
+   "_note": "Español latinoamericano neutro. Corto final de la noche 6 (design/narrative/dialogue/cinematicas.md §3)."
+  },
+  {
+   "group": "final_es",
+   "stem": "cine_final_guardia_3",
+   "voice": "guard",
+   "language_code": "es",
+   "target_lufs": -18,
+   "subtitle": "Te encontré.",
+   "text": "[whispers, warmly] Te encontré.",
+   "_note": "Español latinoamericano neutro. Corto final de la noche 6 (design/narrative/dialogue/cinematicas.md §3)."
+  },
+  {
+   "group": "muestras_g4",
+   "stem": "muestra_vo_shadow_03",
+   "voice": "alfredo",
+   "fx": "shadow",
+   "language_code": "es",
+   "replaces": "voz_shadow_3.wav",
+   "subtitle": "Uno... dos... tres... ¡Escóndanse bien, que ya voy!",
+   "text": "[slowly] Uno... dos... tres... [cheerful] ¡Escóndanse bien, que ya voy!",
+   "_note": "G4: muestra de acento y cadena para Shadow (vo.shadow.03, design/narrative/dialogue/voces.md). Español latinoamericano. Sale a muestras/, no al juego."
+  },
+  {
+   "group": "muestras_g4",
+   "stem": "muestra_cine_n4_l1",
+   "voice": "guard",
+   "language_code": "es",
+   "replaces": "cine_guardia_1.wav",
+   "subtitle": "Tres noches... y sigo vivo.",
+   "text": "[tired] Tres noches... y sigo vivo.",
+   "_note": "G4: regrabación de cine.n4.l1 (antes 'Cuatro noches'). Español latinoamericano. Sale a muestras/, no al juego."
   }
  ],
  "loud_groups": {
